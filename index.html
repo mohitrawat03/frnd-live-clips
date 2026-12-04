@@ -100,6 +100,10 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
 .pa{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pa input{flex:1 1 100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
 .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);font-size:22px}
+.guide summary{padding:14px 18px;font-weight:700;cursor:pointer;min-height:44px}
+.guide .gi{padding:0 18px 18px;font-size:15px}.guide h3{font-size:17px;margin:18px 0 6px}.guide ul{margin:0;padding-left:20px}.guide li{margin:4px 0}
+.guide .tw{overflow-x:auto}.guide table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+.guide th,.guide td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}.guide th{font-size:13px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1030;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90vw}
 #work{position:fixed;left:-9999px;top:0;width:320px}
 #pfb,#pfbs,.c .fb{display:none!important}
@@ -133,6 +137,59 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
 <main><div class="in">
   <section class="box"><div class="bh">Your recordings</div><ul class="mine" id="mine"><li class="empty">Links and videos you add show up here.</li></ul></section>
   <section class="box" id="res" hidden></section>
+  <details class="box guide" id="guide"><summary>How clips are picked: brand rules, categories and sound guide</summary><div class="gi">
+    <h3>Brand rules: every clip must pass</h3>
+    <ul>
+      <li><strong>FRND is not a dating app.</strong> No flirting, compliments on looks ("so cute", "pretty"), proposals or marriage talk, romantic age questions, "add me" or Instagram or phone requests, or viewers asking the host for video calls or to dance.</li>
+      <li><strong>No controversy.</strong> No strong or abusive language, politics, comments about what men or women are like, religion as an argument, or anything divisive.</li>
+      <li><strong>Don't show audience traits.</strong> Skip moments where viewers' requests or behaviour are the point, such as "video call uthao".</li>
+      <li><strong>People on stage first.</strong> Guests on mic or video singing, talking or laughing with the host make the best clips. Host alone ranks lower.</li>
+      <li><strong>Audience moments are fine when brand-safe:</strong> chat games, chat praising a song, a laugh at a chat comment.</li>
+      <li><strong>No pop-ups in the clip:</strong> Block or Remove dialogs, the participants panel, "removed" toasts, reconnecting screens, phone notifications.</li>
+    </ul>
+    <h3>Length and cut</h3>
+    <ul>
+      <li>30–40 seconds at most. A longer moment gets its strongest 30–40 seconds, not the whole stretch.</li>
+      <li>Hook first: the clip starts on the strongest line, the laugh line or the first sung line. No greeting or silence at the start.</li>
+      <li>The two best clips also come as a 14-second short version.</li>
+      <li>Gift animations are 6–8 second cutaways.</li>
+    </ul>
+    <h3>Categories</h3>
+    <p>A clip can have more than one. Top moments are picked first; the category is a label, and "Others" is used when nothing fits.</p>
+    <ul>
+      <li><strong>Relationship:</strong> friendly talk or advice about friendship, trust, family or a breakup. Never dating.</li>
+      <li><strong>Music:</strong> singing by the host or a guest. <strong>Movies:</strong> film songs, film talk.</li>
+      <li><strong>Humor:</strong> jokes, funny games, big laughs. <strong>Reaction Videos:</strong> big reactions, laughs, chat reacting.</li>
+      <li><strong>Anyone can go live on FRND Live:</strong> a guest or viewer performing or talking on stage.</li>
+      <li><strong>Shayari, Tarot, Gaming, Beauty and Grooming, Site showing/Marketplaces, Others.</strong></li>
+    </ul>
+    <h3>Which sound is which format</h3>
+    <div class="tw"><table>
+      <tr><th>Format</th><th>What it sounds like</th><th>Category</th></tr>
+      <tr><td>Singing</td><td>Held, tuneful voice, often a karaoke track under it, almost no pauses</td><td>Music (plus Movies for a film song, plus Anyone can go live if a guest sings)</td></tr>
+      <tr><td>Advice or opinion talk</td><td>One voice for 20+ seconds, faster and louder than the rest of the live</td><td>Relationship if it is about friendship, trust, family or a breakup; otherwise Others</td></tr>
+      <tr><td>Laugh moment</td><td>Normal talk, then a sudden burst of laughing, often two people together</td><td>Humor, Reaction Videos</td></tr>
+      <tr><td>Guests on stage</td><td>Two or more voices taking turns; the guest sounds like a phone call</td><td>Anyone can go live on FRND Live</td></tr>
+      <tr><td>Shayari</td><td>Slow lines with a pause after each, then "wah wah"</td><td>Shayari</td></tr>
+      <tr><td>Reaction to chat or a gift</td><td>Short surprised bursts, the gift sound</td><td>Reaction Videos</td></tr>
+      <tr><td>Chit-chat</td><td>Relaxed voice, long gaps, names read out</td><td>Others, only with a clear story or topic</td></tr>
+      <tr><td>Skipped</td><td>Silence, mic checks, reconnecting, flat reading of names</td><td>Not cut</td></tr>
+    </table></div>
+    <h3>Learned from the ad team</h3>
+    <ul>
+      <li>Too-long clips are not used: micro cuts of 30–40 seconds only.</li>
+      <li>A low-energy host makes a weak ad even when the moment is good. Such clips rank lower and say so in the notes.</li>
+      <li>A short, funny guess-my-age laugh is fine. Long chat-only stretches are weak.</li>
+      <li>Relationship and Music ads are running right now, so good clips of those two come first.</li>
+    </ul>
+    <h3>Before an ad goes live</h3>
+    <ul>
+      <li>Watch the full clip and confirm it passes the brand rules.</li>
+      <li>Crop out moderator controls and blur chat usernames.</li>
+      <li>Get consent from the creator and from any guest whose face or voice is used.</li>
+      <li>Check music rights for film songs.</li>
+    </ul>
+  </div></details>
 </div></main>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Clip player">
   <div class="pl">
@@ -213,14 +270,40 @@ const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a min
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const CATS=['Relationship','Music','Movies','Humor','Shayari','Beauty and Grooming','Site showing/Marketplaces','Anyone can go live on FRND Live','Tarot','Reaction Videos','Gaming','Others'];
 const STEPS=['Reading video','Finding moments','Choosing exact cuts','Cutting clips','Ready to download'];
-const DEFAULT_RULES=`FRND brand rules for ad clips (FRND Live = people hosting live audio/video rooms; guests join "on stage", shown as avatar tiles at the top right):
-- FRND is NOT a dating app. Never pick flirting, compliments on the host's looks ("cute", "pretty", "beautiful"), proposals or marriage talk, romantic age questions, "add me"/Instagram/phone requests, viewers asking the host for video calls or to dance, or romance talk that frames FRND as dating.
-- No controversy: no abusive or strong language, politics, gender commentary (what men/women are like), religion debates, anything divisive.
-- Best moments: guests on stage singing, talking or laughing with the host; friendly conversations between strangers; travel/food/city stories; neutral games (this-or-that, two truths and a lie); first-time users enjoying the app; chat praising a performance; big genuine laughs; an energetic host; gift animations as short B-roll.
-- Audience/chat moments are fine when brand-safe (chat games, chat praising a song). Host alone ranks lower; a flat, low-energy host ranks lower.
-- Clips are 30-40 s (gift-animation B-roll 6-8 s).
-- Avoid overlays inside a clip: white pop-up dialogs (Block/Remove someone), the white participants panel, "removed" toasts, volume slider, black/reconnecting screens, phone settings or home screens.
-Categories (a clip can have several): Relationship (advice/talk, never dating), Music, Movies, Humor, Shayari, Beauty and Grooming, Site showing/Marketplaces, Anyone can go live on FRND Live (a guest/viewer performing or talking on stage), Tarot, Reaction Videos (big reactions, laughs, chat reacting), Gaming, Others.`;
+const DEFAULT_RULES=`FRND rules for ad clips (FRND Live = people hosting live audio/video rooms; guests join "on stage", shown as avatar tiles at the top right; chat is bottom-left; gifts pop up mid-screen).
+
+BRAND RULES. Every clip must pass all of them:
+- FRND is NOT a dating app. Never pick flirting, compliments on the host's looks ("cute", "pretty", "beautiful"), proposals or marriage talk, romantic age questions, "add me"/Instagram/phone requests, viewers asking the host for video calls or to dance, or romance talk that frames FRND as dating. Exception the ad team liked: a short, funny guess-my-age laugh.
+- No controversy: no abusive or strong language, politics, gender commentary (what men or women are like), religion debates, anything divisive.
+- Do not show audience traits: skip moments where viewers' requests or behaviour are the point ("video call uthao", "add me"), even if the host handles it well.
+- Avoid overlays inside a clip: white pop-up dialogs (Block/Remove someone), the white participants panel, "removed" toasts, volume slider, black or reconnecting screens, phone settings, notifications or home screens.
+
+WHAT MAKES A STRONG CLIP:
+- People on stage first: guests on mic or video singing, talking or laughing with the host. Host alone ranks lower.
+- Friendly conversations between strangers, travel/food/city stories, neutral games (this-or-that, two truths and a lie), first-time users enjoying the app, chat praising a performance, big genuine laughs, an energetic host.
+- Audience/chat moments are fine when brand-safe (chat games, chat praising a song, a laugh at a chat comment).
+- Host energy matters: a flat, low-energy host makes a weak ad. Rank it lower and say "host low energy" in the notes.
+- Lows, never pick: silence, waiting for mics, "hello hello" checks, reconnecting, flat reading of names, repetitive where-are-you-from chat.
+
+LENGTH AND CUT:
+- 30-40 s at most. A longer good moment gets one micro cut: its strongest 30-40 s. Gift-animation B-roll is 6-8 s.
+- Hook first: viewers decide in the first 2 seconds. Start the clip ON the strongest line, the line that causes the laugh, or the first sung line. No greeting, no filler, no silence at the start. The payoff must land within 5-8 s.
+
+WHICH SOUND IS WHICH FORMAT (use the sound data you are given, then confirm with the frames):
+- Singing: held, tuneful voice, often a karaoke track under it, almost no pauses -> Music (+ Movies for a film song, + Anyone can go live on FRND Live if a guest sings).
+- Advice or opinion talk: one voice for 20+ s, faster and louder than the rest -> Relationship only when it is friendly talk or advice about friendship, trust, family or a breakup; otherwise Others. Never dating or gender opinions.
+- Laugh moment: talk, then a sudden burst of laughing, often two people together -> Humor, Reaction Videos.
+- Guests on stage: two or more voices taking turns, guest tiles visible -> add Anyone can go live on FRND Live.
+- Shayari: slow lines with a pause after each, then "wah wah" -> Shayari.
+- Reaction to chat or a gift: short surprised bursts, a gift animation -> Reaction Videos.
+- Chit-chat: relaxed voice, long gaps, names read out -> Others, and only when there is a clear story or topic.
+
+CATEGORIES (a clip can have several; pick top moments first and never force a fit; "Others" when nothing fits): Relationship, Music, Movies, Humor, Shayari, Beauty and Grooming, Site showing/Marketplaces, Anyone can go live on FRND Live (a guest or viewer performing or talking on stage), Tarot, Reaction Videos (big reactions, laughs, chat reacting), Gaming, Others.
+The ad team is running Relationship and Music ads right now, so rank good clips of those two first, and still include the best 1-2 clips from other categories.
+
+WHEN YOU DESCRIBE A CLIP:
+- Start "what" with "Sound: <format>." (for example "Sound: guest singing, host praise after.") and then say what happens.
+- In "notes" add what the editor needs: blur chat usernames or a bad chat line, crop moderator controls, "check music rights" for a film song, "get the user's consent" when a guest or first-time user is the subject, "host low energy" when it applies.`;
 const gone=new Map();let reqs=[],fb={},db=null,uid=null,dlr=null,sample=null,assets=null,rules=DEFAULT_RULES,cur=null,shown=null,sel=new Set();
 const jobs={},byId={};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)};
@@ -360,7 +443,7 @@ function soundProfile(sec){const w=sec.filter(Boolean);if(!sec.heard||!w.length)
   const hits=[];for(let t=0;t<sec.length;t++){const x=sec[t];if(x&&isLaugh(x)&&(!hits.length||t-hits[hits.length-1].t>4))hits.push({t,s:x.laugh})}
   hits.sort((a,b)=>b.s-a.s);const top=hits.slice(0,20).sort((a,b)=>a.t-b.t).map(h=>fmt(h.t)).join(', ');
   return `Sound profile of the whole live (from a sound classifier, it hears the kind of sound, not the words): singing/music ${pc(isSong)}% of the time, talking ${pc(isTalk)}%, quiet ${pc(x=>x.db<-45)}%.${top?` Laughter heard around: ${top}.`:' No clear laughter heard.'}`}
-/* no Claude key: pick windows by sound alone */
+/* no Claude key: pick windows by sound alone, following the sound guide */
 function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)return[];
   const dbs=all.map(x=>x.db).sort((a,b)=>a-b),med=dbs[Math.floor(dbs.length/2)];
   const sc=t=>{const x=sec[t];if(!x)return 0;return(isLaugh(x)?6:0)+(isClap(x)?4:0)+(isSong(x)?1.5:0)+(isTalk(x)?.5:0)+Math.max(-2,Math.min(3,(x.db-med)/5))-(x.db<-45?3:0)};
@@ -368,12 +451,25 @@ function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)retu
   for(let t=first;t<first+L;t++)s+=sc(t);
   for(let a=first;a+L<=end;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);if(s>0)cand.push({a,s})}
   cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=75))picks.push(c)}
-  return picks.map((p,i)=>{let a=p.a;const w0=sec.slice(a,a+L).filter(Boolean),fl=w0.findIndex(isLaugh);
-    if(fl>10)a=Math.max(0,Math.min(a+fl-8,end-L));
-    const w=sec.slice(a,a+L).filter(Boolean),pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,song=pc(isSong)>=.4;
-    return{s:a,e:a+L,cats:song?['Music']:la>=2?['Humor','Reaction Videos']:['Others'],title:song?'Singing':la>=2?'Laugh moment':'Lively talk',
-      what:`Sound: ${song?'singing or music':la>=2?'laughter with talking':'animated talking'} (${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}).`,
-      hook:'',angle:'',strength:i<2?4:i<5?3:2,stage:'',notes:'Picked by sound only, without Claude. Watch it and check the brand rules before using.'}})}
+  const out=picks.map(p=>{let a=p.a;const win=()=>sec.slice(a,a+L).filter(Boolean);let w=win();
+    const songy=w.filter(isSong).length/w.length>=.4,la0=w.findIndex(isLaugh),so0=w.findIndex((x,k)=>isSong(x)&&w[k+1]&&isSong(w[k+1])&&w[k+2]&&isSong(w[k+2]));
+    /* hook first: start on the sung line, or so the laugh lands about 6 s in; never open on silence */
+    if(songy&&so0>2)a+=so0-1;else if(!songy&&w.filter(isLaugh).length>=2&&la0>7)a+=la0-6;
+    a=Math.max(0,Math.min(a,end-L));
+    for(let k=0;k<5&&a<end-L&&sec[a]&&sec[a+1]&&(sec[a].db+sec[a+1].db)/2<-35;k++)a++;
+    w=win();const pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,cl=w.filter(isClap).length;
+    const mean=w.reduce((q,x)=>q+x.db,0)/w.length,sd=Math.sqrt(w.reduce((q,x)=>q+(x.db-mean)**2,0)/w.length);
+    const song=pc(isSong)>=.4,laugh=!song&&la>=2,firm=!song&&!laugh&&pc(isTalk)>=.75&&mean>=med+4,flat=!song&&sd<3;
+    let name,cats,title,tip,strength;
+    if(song){name='singing';cats=['Music'];title='Singing';strength=4;tip='A film song? Add Movies. A guest singing? Add Anyone can go live on FRND Live. Check music rights.'}
+    else if(laugh){name='laugh moment';cats=['Humor','Reaction Videos'];title='Laugh moment';strength=4;tip='Check what the laugh is about: no looks compliments or "add me" requests.'}
+    else if(firm){name='advice or opinion talk (one loud, steady voice)';cats=['Others'];title='Lively talk';strength=3;tip='Friendly advice about friendship, trust, family or a breakup goes under Relationship. Never use dating or gender talk.'}
+    else{name='chit-chat';cats=['Others'];title='Chit-chat';strength=2;tip='Use only if there is a clear story or topic.'}
+    if(cl)strength=Math.min(5,strength+1);if(flat)strength=Math.max(1,strength-1);
+    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',
+      what:`Sound: ${name}${cl?', with clapping or cheering':''}. ${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}.`,
+      notes:`${flat?'Host low energy. ':''}${tip} Picked by sound only, without Claude: watch it and check the brand rules before using.`}});
+  return out.sort((x,y)=>y.strength-x.strength)}
 function feedbackText(){const all=Object.values(fb).flat().filter(x=>x.note).slice(-25);return all.length?'\nAd-team feedback on earlier clips (follow it):\n'+all.map(x=>`- ${x.verdict==='use'?'Liked':'Rejected'} "${x.title||x.clip}": ${x.note}`).join('\n'):''}
 async function askJSON(prompt,images){let lastErr;for(let a=0;a<2;a++){try{return await sample.json(prompt,{images,modelTier:'default',cache:false})}catch(e){lastErr=e;if(e&&e.code!=='invalid_json'&&e.code!=='upstream_error')break}}throw lastErr}
 function whiteFrac(c,x0,y0,x1,y1){const x=c.getContext('2d');const W=c.width,H=c.height;const d=x.getImageData(Math.floor(W*x0),Math.floor(H*y0),Math.max(1,Math.floor(W*(x1-x0))),Math.max(1,Math.floor(H*(y1-y0)))).data;let n=0,lum=0;for(let i=0;i<d.length;i+=4){if(d[i]>245&&d[i+1]>245&&d[i+2]>245)n++;lum+=d[i]+d[i+1]+d[i+2]}return{white:n/(d.length/4),lum:lum/(d.length/4)/3}}
@@ -440,15 +536,19 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
       stage(3,'Choosing the cuts…',50)}
     j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});
     stage(4,'Checking for pop-ups and cutting the clips…',Math.round(30+clips.length*14));
-    const f=await ff(),p=await mount(file);let n=0;
+    const f=await ff(),p=await mount(file);let n=0;const shortOf=new Set(clips.filter(c=>c.e-c.s>=25&&(+c.strength||0)>=4).slice(0,2));
     for(const c of clips){chk();n++;j.note=`Cutting clip ${n} of ${clips.length}…`;rerender();
       let L=Math.min(40,Math.max(c.e-c.s,6));if(c.e-c.s>40)c.e=c.s+40;
-      if(L>=20){const bad=await badSeconds(Math.max(0,c.s-8),Math.min(dur-1,c.e+8));if(bad.size){const w=bestWindow(c.s,c.s+L,bad,0,dur-1);if(w){c.s=w.a;L=Math.min(L,w.len);c.notes=((c.notes||'')+' Cut moved off a pop-up.').trim()}else c.notes=((c.notes||'')+' Check: a pop-up or panel shows inside.').trim()}}
+      let badS=null;if(L>=20){const bad=badS=await badSeconds(Math.max(0,c.s-8),Math.min(dur-1,c.e+8));if(bad.size){const w=bestWindow(c.s,c.s+L,bad,0,dur-1);if(w){c.s=w.a;L=Math.min(L,w.len);c.notes=((c.notes||'')+' Cut moved off a pop-up.').trim()}else c.notes=((c.notes||'')+' Check: a pop-up or panel shows inside.').trim()}}
       c.e=c.s+L;const out=`/c${n}.mp4`;
       await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(L.toFixed(2)),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',out]);
       const data=await f.readFile(out);await f.deleteFile(out);const blob=new Blob([data],{type:'video/mp4'});
       const th=await toBlob(await frameCanvas(c.s+1.5,200),.75);
       j.clips.push({id:key.split('__')[0]+'-'+n,start:fmt(c.s),end:fmt(c.e),len:Math.round(L),cats:c.cats.length?c.cats:['Others'],title:String(c.title||'Clip'),what:String(c.what||''),hook:String(c.hook||''),angle:String(c.angle||''),strength:c.strength,stage:String(c.stage||''),notes:String(c.notes||''),local:URL.createObjectURL(blob),thumbLocal:URL.createObjectURL(th),_blob:blob,_thumb:th,_s:c.s,_L:L});
+      if(shortOf.has(c)&&L>=25){const SL=14;let clean=true;if(badS)for(let t=Math.floor(c.s);t<c.s+SL;t++)if(badS.has(t))clean=false;
+        if(clean){const o2=`/c${n}s.mp4`;await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(SL),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',o2]);
+          const d2=await f.readFile(o2);await f.deleteFile(o2);const b2=new Blob([d2],{type:'video/mp4'});
+          j.clips.push({...j.clips[j.clips.length-1],id:key.split('__')[0]+'-'+n+'s',end:fmt(c.s+SL),len:SL,title:String(c.title||'Clip')+' (short)',notes:'Short 14 s hook version of the clip before it.',local:URL.createObjectURL(b2),_blob:b2,_L:SL})}}
       rerender()}
     toast('Clips are ready. Saving them for the team…');
     stage(5,'Finishing…',5);

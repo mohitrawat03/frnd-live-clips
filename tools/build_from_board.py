@@ -139,7 +139,7 @@ rep("if(!clips.length)throw new Error('No clip passed the brand rules in this re
     "      save({summary:soundProfile(per).replace(/^Sound profile[^:]*:\\s*/,'Sound: ').replace(/ \\(from a sound classifier[^)]*\\)/,'')+' Picked by sound only: watch each clip and check the brand rules before using it.'});\n"
     "      stage(3,'Choosing the cuts…',50)}")
 rep("function feedbackText(){",
-    r"""/* no Claude key: pick windows by sound alone */
+    r"""/* no Claude key: pick windows by sound alone, following the sound guide */
 function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)return[];
   const dbs=all.map(x=>x.db).sort((a,b)=>a-b),med=dbs[Math.floor(dbs.length/2)];
   const sc=t=>{const x=sec[t];if(!x)return 0;return(isLaugh(x)?6:0)+(isClap(x)?4:0)+(isSong(x)?1.5:0)+(isTalk(x)?.5:0)+Math.max(-2,Math.min(3,(x.db-med)/5))-(x.db<-45?3:0)};
@@ -147,12 +147,25 @@ function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)retu
   for(let t=first;t<first+L;t++)s+=sc(t);
   for(let a=first;a+L<=end;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);if(s>0)cand.push({a,s})}
   cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=75))picks.push(c)}
-  return picks.map((p,i)=>{let a=p.a;const w0=sec.slice(a,a+L).filter(Boolean),fl=w0.findIndex(isLaugh);
-    if(fl>10)a=Math.max(0,Math.min(a+fl-8,end-L));
-    const w=sec.slice(a,a+L).filter(Boolean),pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,song=pc(isSong)>=.4;
-    return{s:a,e:a+L,cats:song?['Music']:la>=2?['Humor','Reaction Videos']:['Others'],title:song?'Singing':la>=2?'Laugh moment':'Lively talk',
-      what:`Sound: ${song?'singing or music':la>=2?'laughter with talking':'animated talking'} (${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}).`,
-      hook:'',angle:'',strength:i<2?4:i<5?3:2,stage:'',notes:'Picked by sound only, without Claude. Watch it and check the brand rules before using.'}})}
+  const out=picks.map(p=>{let a=p.a;const win=()=>sec.slice(a,a+L).filter(Boolean);let w=win();
+    const songy=w.filter(isSong).length/w.length>=.4,la0=w.findIndex(isLaugh),so0=w.findIndex((x,k)=>isSong(x)&&w[k+1]&&isSong(w[k+1])&&w[k+2]&&isSong(w[k+2]));
+    /* hook first: start on the sung line, or so the laugh lands about 6 s in; never open on silence */
+    if(songy&&so0>2)a+=so0-1;else if(!songy&&w.filter(isLaugh).length>=2&&la0>7)a+=la0-6;
+    a=Math.max(0,Math.min(a,end-L));
+    for(let k=0;k<5&&a<end-L&&sec[a]&&sec[a+1]&&(sec[a].db+sec[a+1].db)/2<-35;k++)a++;
+    w=win();const pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,cl=w.filter(isClap).length;
+    const mean=w.reduce((q,x)=>q+x.db,0)/w.length,sd=Math.sqrt(w.reduce((q,x)=>q+(x.db-mean)**2,0)/w.length);
+    const song=pc(isSong)>=.4,laugh=!song&&la>=2,firm=!song&&!laugh&&pc(isTalk)>=.75&&mean>=med+4,flat=!song&&sd<3;
+    let name,cats,title,tip,strength;
+    if(song){name='singing';cats=['Music'];title='Singing';strength=4;tip='A film song? Add Movies. A guest singing? Add Anyone can go live on FRND Live. Check music rights.'}
+    else if(laugh){name='laugh moment';cats=['Humor','Reaction Videos'];title='Laugh moment';strength=4;tip='Check what the laugh is about: no looks compliments or "add me" requests.'}
+    else if(firm){name='advice or opinion talk (one loud, steady voice)';cats=['Others'];title='Lively talk';strength=3;tip='Friendly advice about friendship, trust, family or a breakup goes under Relationship. Never use dating or gender talk.'}
+    else{name='chit-chat';cats=['Others'];title='Chit-chat';strength=2;tip='Use only if there is a clear story or topic.'}
+    if(cl)strength=Math.min(5,strength+1);if(flat)strength=Math.max(1,strength-1);
+    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',
+      what:`Sound: ${name}${cl?', with clapping or cheering':''}. ${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}.`,
+      notes:`${flat?'Host low energy. ':''}${tip} Picked by sound only, without Claude: watch it and check the brand rules before using.`}});
+  return out.sort((x,y)=>y.strength-x.strength)}
 function feedbackText(){""")
 rep("stage(5,'Saving clips so your team can open them…',Math.round(j.clips.length*10));",
     "stage(5,'Finishing…',5);")
