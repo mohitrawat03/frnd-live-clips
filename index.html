@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRND Live ad clips</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quick tool for the ad team: give a recording, get ad clips
+   IDEA: the FRND Live room: purple chrome, pink live badge, yellow Super Chat
+   PICTURE: two inputs on top (link, downloaded video), a live progress bar, then clip rows by category
+   COLOUR and TYPE: deep FRND purple, hot pink, Super Chat yellow; Sofia Sans Condensed + Figtree
+   LAYOUT: inputs, your recordings, the chosen recording's result */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3fb,#120a24);--card:light-dark(#fff,#1d1236);--ink:light-dark(#1b1030,#efe9fb);--mute:light-dark(#6a5e82,#a99cc6);
+--line:light-dark(#e4dcf0,#2f2250);--purple:#3b1680;--pink:#ff2d7a;--yellow:#ffc21a;--chip:light-dark(#efe8fa,#291a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Sofia Sans Condensed",Figtree,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.top{background:var(--purple);color:#fff;padding:24px max(4vw,16px) 26px}
+.in{max-width:1000px;margin:0 auto}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 16px;color:#d9ccf5}
+.live{display:inline-block;background:var(--pink);color:#fff;font:700 13px Figtree;padding:2px 8px;border-radius:6px;vertical-align:middle;margin-right:8px}
+.lab{font-weight:700;font-size:14px;margin:0 0 6px;color:#fff}.lab span{font-weight:500;color:#cbbdf0}
+.paste{display:flex;gap:8px;flex-wrap:wrap}
+.paste input{flex:1 1 320px;min-height:52px;border-radius:12px;border:2px solid #ffffff40;background:#ffffff14;color:#fff;padding:0 16px;font-size:17px}
+.paste input::placeholder{color:#cbbdf0}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700;background:var(--pink);color:#fff}
+.paste .btn{min-height:52px;padding:0 22px;background:var(--yellow);color:#1b1030;font-size:17px}
+.btn.ghost{background:var(--chip);color:var(--ink)}.btn.y{background:var(--yellow);color:#1b1030}
+.drop{margin-top:16px;border:2px dashed #ffffff66;border-radius:14px;padding:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#ffffff0d}
+.drop.over{background:#ffffff26;border-color:var(--yellow)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop label{background:#fff;color:#1b1030;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:44px}
+.drop div{color:#e7ddff;font-size:15px;flex:1 1 240px}
+.msg{margin-top:12px;color:#fff;min-height:24px}
+main{padding:22px max(4vw,16px) 60px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:22px;overflow:hidden}
+.bh{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700}
+.mine{list-style:none;margin:0;padding:6px 0}
+.mine li button{width:100%;text-align:left;background:none;border:0;padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:44px}
+.mine li button[aria-current=true]{background:var(--chip)}
+.mine .ln{color:var(--mute);font-size:14px;overflow-wrap:anywhere;flex:1 1 200px}
+.st{font-weight:700;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--chip);color:var(--ink);white-space:nowrap}
+.st.Done{background:#1fae5b;color:#fff}.st.Processing{background:var(--yellow);color:#1b1030}.st.Sheet{background:var(--purple);color:#fff}.st.Failed,.st.Stopped{background:#c62828;color:#fff}
+.empty{padding:18px;color:var(--mute)}
+.rh{padding:16px 18px;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.rh h2{font-size:30px}
+.rh .meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:14px}
+a{color:var(--pink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--yellow);color:#1b1030;border-color:var(--yellow);font-weight:600}
+.cat{display:grid;grid-template-columns:190px minmax(0,1fr);border-bottom:1px solid var(--line)}
+.cn{padding:14px 18px;font-weight:700}.cn small{display:block;color:var(--mute);font-weight:500}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 18px 14px 0}
+.c{flex:none;width:150px;scroll-snap-align:start;display:grid;gap:5px;font-size:14px;align-content:start}
+.th{position:relative;aspect-ratio:9/16;max-height:230px;border-radius:12px;overflow:hidden;background:#000;border:0;padding:0}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;left:6px;bottom:6px;background:#000a;color:#fff;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px}
+.tm{white-space:nowrap;text-decoration:none;font-weight:700;color:var(--pink)}
+.tt{font-weight:600;line-height:1.3}
+.dots{color:var(--yellow);letter-spacing:2px;font-size:13px}.dots i{color:var(--line);font-style:normal}
+.c .btn{min-height:36px;font-size:13px}
+.fb{font-size:12px;color:var(--mute)}
+details.held{padding:12px 18px;color:var(--mute);font-size:14px}
+.note{padding:20px 18px;line-height:1.6}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:14px 0 8px}
+.steps div{font-size:13px;color:var(--mute);display:grid;gap:6px}
+.steps div::before{content:"";height:8px;border-radius:4px;background:var(--line)}
+.steps .done::before{background:#1fae5b}.steps .now::before{background:var(--yellow);animation:pulse 1.2s ease-in-out infinite}
+.steps .now{color:var(--ink);font-weight:700}
+@keyframes pulse{50%{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.steps .now::before{animation:none}}
+.eta b{font-size:20px}
+.sub{color:var(--mute);font-size:14px}
+.tl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 14px 0}
+.tl a,.tl span{background:var(--chip);border-radius:10px;padding:8px 10px;text-decoration:none;font-size:14px;color:var(--ink);font-weight:500}
+.tl b{color:var(--pink)}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-top:14px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.opt h3{margin:0 0 8px;font-size:17px}.opt ol{margin:0;padding-left:20px;display:grid;gap:12px}.opt p{margin:0}
+.lk{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:600px){.two{grid-template-columns:1fr}}
+.warn{background:light-dark(#fff4d6,#3a2c05);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.ov{position:fixed;inset:0;background:#0b0618d9;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.on{display:flex}
+.pl{position:relative;background:var(--card);border-radius:18px;max-width:880px;width:100%;max-height:94vh;overflow:auto;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;padding:16px}
+.pl video{width:100%;max-height:80vh;border-radius:12px;background:#000}
+.pl h2{font-size:28px;margin:0 50px 6px 0}
+.pl dl{margin:10px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.pl dt{color:var(--mute)}.pl dd{margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:var(--chip);border-radius:999px;padding:2px 10px;font-size:13px}
+.pa{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pa input{flex:1 1 100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);font-size:22px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1030;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90vw}
+#work{position:fixed;left:-9999px;top:0;width:320px}
+#pfb,#pfbs,.c .fb{display:none!important}
+.set{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 0!important;font-size:14px}
+.set .btn{min-height:44px;padding:0 16px}
+.sp{position:relative;background:var(--card);color:var(--ink);border-radius:18px;max-width:520px;width:100%;padding:20px}
+.sp h2{font-size:28px;margin:0 50px 8px 0}.sp p{margin:8px 0;font-size:15px}
+.sp label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+.sp input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-height:48px;padding:0 12px;font-size:16px}
+.sp .pa{margin-top:16px}
+@media(max-width:600px){.cat{grid-template-columns:1fr}.cn{padding-bottom:0}.row,.tl{padding-left:18px}.pl{grid-template-columns:1fr}.pl video{max-height:60vh}.steps div{font-size:11px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1><span class="live">LIVE</span>FRND Live ad clips</h1>
+  <p>Give a FRND live recording. It finds the ad-worthy moments and cuts 30–40 s clips by category, right in this browser tab. The video never leaves your computer.</p>
+  <p class="lab">Paste a Drive link <span>· then download the recording and add the file</span></p>
+  <form class="paste" id="form">
+    <input id="link" type="url" required placeholder="https://drive.google.com/file/d/…" aria-label="Drive link of the recording">
+    <button class="btn" type="submit">Get clips</button>
+  </form>
+  <div class="drop" id="drop">
+    <input id="file" type="file" accept="video/mp4,video/*">
+    <label for="file">Add downloaded video</label>
+    <div><strong>Already have the file? About 5–10 min.</strong> Add it here (or drop it on this box). It looks at the video and listens to the sound in this browser tab, so keep it open until the clips appear.</div>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <p class="set"><span id="mode"></span><button class="btn ghost" type="button" id="setb">Settings</button></p>
+</div></header>
+<main><div class="in">
+  <section class="box"><div class="bh">Your recordings</div><ul class="mine" id="mine"><li class="empty">Links and videos you add show up here.</li></ul></section>
+  <section class="box" id="res" hidden></section>
+</div></main>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Clip player">
+  <div class="pl">
+    <video id="vid" controls playsinline preload="metadata"></video>
+    <div>
+      <h2 id="pt"></h2>
+      <div class="tags" id="ptags"></div>
+      <dl id="pdl"></dl>
+      <div class="pa"><button class="btn y" id="pdown">Download clip</button><a class="btn ghost" id="psrc" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Play in full recording</a></div>
+      <div class="pa" id="pfb"><button class="btn ghost" data-v="use">Use in ads</button><button class="btn ghost" data-v="skip">Skip</button><input id="pnote" placeholder="Why? (Claude learns from this)" aria-label="Feedback note"></div>
+      <p class="fb" id="pfbs"></p>
+    </div>
+    <button class="x" id="px" aria-label="Close">×</button>
+  </div>
+</div>
+<div class="ov" id="sov" role="dialog" aria-modal="true" aria-label="Settings"><div class="sp">
+  <h2>Settings</h2>
+  <p>With a Claude API key, Claude looks at the video and picks moments that follow the FRND brand rules. Without a key, moments are picked by sound only (laughter, singing, lively talk) and you check the brand rules yourself.</p>
+  <label for="skey">Claude API key</label><input id="skey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+  <label for="smodel">Claude model</label><input id="smodel" type="text" autocomplete="off" spellcheck="false">
+  <p class="sub">The key is kept only in this browser and is sent only to Claude (api.anthropic.com). Each person adds it once on their own computer.</p>
+  <div class="pa"><button class="btn y" type="button" id="ssave">Save</button><button class="btn ghost" type="button" id="sclear">Remove key</button></div>
+  <button class="x" type="button" id="sx" aria-label="Close">×</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<input id="file2" type="file" accept="video/mp4,video/*" style="position:fixed;left:-9999px" tabindex="-1" aria-hidden="true">
+<div id="work" aria-hidden="true"><video id="wv" muted playsinline preload="auto"></video></div>
+<script>
+/* Standalone website: stand-ins for the services the Claude artifact page gets from Claude. */
+(function(){
+  if(window.claude)return;
+  const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+  const DEFAULT_MODEL='claude-sonnet-5-5';
+  function memDb(){const data=new Map(),subs=new Set();
+    const snap=p=>({id:p.split('/').pop(),exists:data.has(p),data:()=>data.get(p)});
+    const docsOf=(c,f)=>[...data.keys()].filter(p=>p.startsWith(c+'/')&&p.slice(c.length+1).indexOf('/')<0).map(snap).filter(d=>!f||d.data()[f[0]]===f[2]);
+    const fire=()=>{for(const s of [...subs])try{s()}catch(e){}};
+    const doc=p=>({set:async v=>{data.set(p,{...v});fire()},update:async v=>{if(!data.has(p))throw new Error('missing');data.set(p,{...data.get(p),...v});fire()},delete:async()=>{data.delete(p);fire()},get:async()=>snap(p),
+      onSnapshot:cb=>{const f=()=>cb(snap(p));subs.add(f);f();return()=>subs.delete(f)}});
+    const col=(c,f)=>({doc:id=>doc(c+'/'+id),where:(a,op,b)=>col(c,[a,op,b]),get:async()=>({docs:docsOf(c,f)}),
+      onSnapshot:cb=>{const g=()=>cb({docs:docsOf(c,f)});subs.add(g);g();return()=>subs.delete(g)}});
+    return{doc,collection:c=>col(c)}}
+  const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(new Error('Could not read an image'));r.readAsDataURL(b)});
+  function fail(msg,code){const e=new Error(msg);e.code=code;return e}
+  /* Claude through the API, with the key this browser holds. Returns null when there is no key. */
+  window.frndSample=function(){const key=ls.get('frnd_claude_key');if(!key)return null;const model=ls.get('frnd_claude_model')||DEFAULT_MODEL;
+    return{limits:async()=>({images:{maxCount:20}}),
+      json:async(prompt,opt)=>{const images=(opt&&opt.images)||[],content=[];
+        for(const im of images)content.push({type:'image',source:{type:'base64',media_type:im.type||'image/jpeg',data:await b64(im)}});
+        content.push({type:'text',text:prompt});
+        let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:4000,messages:[{role:'user',content}]})})}
+        catch(e){throw fail('Could not reach Claude. Check the internet connection and try again.','network')}
+        const j=await r.json().catch(()=>null);
+        if(!r.ok)throw fail(r.status===401?'The Claude key was not accepted. Check it in Settings.':r.status===404?'Claude did not recognise the model name in Settings.':((j&&j.error&&j.error.message)||('Claude answered with an error ('+r.status+').')),r.status>=500||r.status===429?'upstream_error':'api');
+        const text=((j&&j.content)||[]).filter(x=>x.type==='text').map(x=>x.text).join('');const m=text.match(/\{[\s\S]*\}/);
+        try{return JSON.parse(m?m[0]:text)}catch(e){throw fail('Claude did not answer in the expected format.','invalid_json')}}}};
+  let uid=ls.get('frnd_uid');if(!uid){uid='w_'+Math.random().toString(36).slice(2,12);ls.set('frnd_uid',uid)}
+  const db=memDb();
+  window.claude={use:async name=>{
+    if(name==='user')return{id:async()=>uid};
+    if(name==='db')return db;
+    if(name==='downloads')return{save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+    if(name==='sample')return window.frndSample();
+    throw new Error('not available on this site')}};
+  window.frndSettings={ls,DEFAULT_MODEL};
+})();
+</script>
+<script src="ff/ffmpeg.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(String(u||''))?u:'';
+const fid=u=>{const m=String(u||'').match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/);return m?m[1]:null};
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const parseT=t=>{if(typeof t==='number')return t;const p=String(t||'').trim().split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce((a,b)=>a*60+b,0)};
+const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m===1?'1 min':m+' min'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const CATS=['Relationship','Music','Movies','Humor','Shayari','Beauty and Grooming','Site showing/Marketplaces','Anyone can go live on FRND Live','Tarot','Reaction Videos','Gaming','Others'];
+const STEPS=['Reading video','Finding moments','Choosing exact cuts','Cutting clips','Ready to download'];
+const DEFAULT_RULES=`FRND brand rules for ad clips (FRND Live = people hosting live audio/video rooms; guests join "on stage", shown as avatar tiles at the top right):
+- FRND is NOT a dating app. Never pick flirting, compliments on the host's looks ("cute", "pretty", "beautiful"), proposals or marriage talk, romantic age questions, "add me"/Instagram/phone requests, viewers asking the host for video calls or to dance, or romance talk that frames FRND as dating.
+- No controversy: no abusive or strong language, politics, gender commentary (what men/women are like), religion debates, anything divisive.
+- Best moments: guests on stage singing, talking or laughing with the host; friendly conversations between strangers; travel/food/city stories; neutral games (this-or-that, two truths and a lie); first-time users enjoying the app; chat praising a performance; big genuine laughs; an energetic host; gift animations as short B-roll.
+- Audience/chat moments are fine when brand-safe (chat games, chat praising a song). Host alone ranks lower; a flat, low-energy host ranks lower.
+- Clips are 30-40 s (gift-animation B-roll 6-8 s).
+- Avoid overlays inside a clip: white pop-up dialogs (Block/Remove someone), the white participants panel, "removed" toasts, volume slider, black/reconnecting screens, phone settings or home screens.
+Categories (a clip can have several): Relationship (advice/talk, never dating), Music, Movies, Humor, Shayari, Beauty and Grooming, Site showing/Marketplaces, Anyone can go live on FRND Live (a guest/viewer performing or talking on stage), Tarot, Reaction Videos (big reactions, laughs, chat reacting), Gaming, Others.`;
+const gone=new Map();let reqs=[],fb={},db=null,uid=null,dlr=null,sample=null,assets=null,rules=DEFAULT_RULES,cur=null,shown=null,sel=new Set();
+const jobs={},byId={};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)};
+const dots=n=>'●'.repeat(n)+'<i>'+'●'.repeat(5-Math.min(5,n))+'</i>';
+const label=s=>({Queued:'Added',Processing:'Working on it',Done:'Done',Sheet:'In Ad Clips sheet',Failed:'Could not process',Stopped:'Stopped'}[s]||s||'In queue');
+function fbLine(id){const f=fb[id];if(!f)return'';const u=f.filter(x=>x.verdict=='use').length,s=f.filter(x=>x.verdict=='skip').length;return[u?`Use ${u}`:'',s?`Skip ${s}`:''].filter(Boolean).join(' · ')}
+const allReqs=()=>{const l=[...reqs];for(const k in jobs)if(!l.some(q=>q.key===k))l.unshift(jobs[k].doc);return l};
+const docOf=k=>allReqs().find(x=>x.key===k);
+function statusOf(q){if(!q)return'Queued';let s=q.status||'Queued';if(s==='Processing'&&q.kind==='upload'&&!jobs[q.key]&&q.at&&Date.now()-Date.parse(q.beat||q.at)>4*60000)s='Stopped';return s}
+
+/* ---------- list + result rendering ---------- */
+function renderMine(){
+  const L=allReqs();$('#mine').innerHTML=L.length?L.map(q=>{const st=statusOf(q);return `<li><button data-open="${esc(q.key)}" aria-current="${q.key===shown}"><span class="st ${esc(st)}">${esc(label(st))}</span><strong>${esc(q.title||q.fileName||'Recording')}</strong><span class="ln">${esc(q.kind==='upload'?(q.fileName||''):q.link)}</span></button></li>`}).join(''):'<li class="empty">Links and videos you add show up here.</li>';
+}
+function clipsOf(q){const j=jobs[q.key];const list=(j&&j.clips&&j.clips.length?j.clips:q.clips)||[];
+  return list.map(c=>{const o={...c,key:q.key,rec:q};o.src=c.local||(c.asset?'/_blob/'+c.asset:'');o.thumbSrc=c.thumbLocal||(c.thumb?'/_blob/'+c.thumb:'');o.at=safeUrl(q.link)?q.link.split('?')[0]+'?t='+fmt(parseT(c.start)).replace(/^(\d+):(\d+)$/,'$1m$2s'):'';byId[o.id]=o;return o}).filter(o=>o.src)}
+function card(c){return `<div class="c">
+  <button class="th" data-id="${esc(c.id)}" aria-label="Play ${esc(c.title)}">${c.thumbSrc?`<img src="${esc(c.thumbSrc)}" alt="" loading="lazy">`:''}<span>${esc(c.len)}s</span></button>
+  ${c.at?`<a class="tm" href="${esc(c.at)}" target="_blank" rel="noopener" title="Play from this moment in the full recording">${esc(c.start)}–${esc(c.end)}</a>`:`<span class="tm">${esc(c.start)}–${esc(c.end)}</span>`}
+  <div class="tt">${esc(c.title)}</div><div class="dots" aria-label="Strength ${esc(c.strength)} of 5">${dots(+c.strength||0)}</div>
+  <button class="btn y" data-dl="${esc(c.id)}">Download</button><div class="fb" data-fb="${esc(c.id)}">${esc(fbLine(c.id))}</div></div>`}
+function stopBtn(key){const j=jobs[key];if(!j||j.stage>=6||j.failed)return'';const sure=j.confirmUntil>Date.now();
+  return `<p style="margin-top:12px"><button class="btn ghost" data-stop="${esc(key)}">${sure?'Tap again to cancel':'Cancel'}</button> <span class="sub">${sure?'This stops the work and removes this recording.':'Changed your mind? You can stop this any time.'}</span></p>`}
+function progress(q,st){
+  const j=jobs[q.key],stage=Math.min(5,Math.max(1,+((j&&j.stage)||q.stage)||1)),now=Date.now();
+  const started=Date.parse(q.startedAt||q.at||'')||now,eta=(j&&j.eta)||Date.parse(q.eta||'')||0;
+  let line;
+  if(st==='Queued')line=`<span class="eta"><b>Waiting for Claude</b> · sent ${mins(now-Date.parse(q.at||'')||0)} ago.</span><div class="sub">Links are picked up from the queue and take about 15–25 min once started. Faster: download the recording and use <strong>Add downloaded video</strong>.</div>`;
+  else if(eta&&eta>now)line=`<span class="eta"><b>About ${mins(eta-now)} left</b> · started ${mins(now-started)} ago.</span>`;
+  else line=`<span class="eta"><b>Almost done</b> · started ${mins(now-started)} ago.</span>`;
+  const steps=st==='Queued'?'':`<div class="steps">${STEPS.map((t,i)=>`<div class="${i+1<stage?'done':i+1===stage?'now':''}">${esc(t)}</div>`).join('')}</div>`;
+  const live=j?`<div class="sub">${esc(j.note||'')}</div><div class="warn">Keep this tab open and in front until the clips appear.</div>${stopBtn(q.key)}`:'';
+  const mo=(j&&j.moments)||q.moments||[];
+  const prev=mo.length?`<div class="bh" style="border-top:1px solid var(--line)">Moments found so far <span style="font-weight:500;color:var(--mute)">· clips are being cut</span></div>${CATS.map(cat=>{const ms=mo.filter(m=>Array.isArray(m.cats)&&m.cats.includes(cat));
+    return ms.length?`<div class="cat"><div class="cn">${esc(cat)}<small>${ms.length}</small></div><div class="tl">${ms.map(m=>`<span><b>${esc(m.start)}–${esc(m.end)}</b> ${esc(m.title||m.why||'')}</span>`).join('')}</div></div>`:''}).join('')}`:'';
+  return `<div class="note"><span class="st ${esc(st)}">${esc(label(st))}</span> <strong>${esc(q.title||q.fileName||'')}</strong>${q.duration?` <span class="sub">· ${esc(q.duration)}</span>`:''}${steps}${line}${live}</div>${prev}`;
+}
+function selfServe(q,st){const dl='https://drive.google.com/uc?export=download&id='+encodeURIComponent(q.fileId||fid(q.link)||'');
+  const note=st==='Stopped'?'<div class="warn">The last try stopped because the tab was closed. Add the file again to restart.</div>':st==='Failed'?`<div class="warn">${esc(q.reason||'The last try did not finish.')}</div>`:'';
+  return `<div class="note"><span class="st ${esc(st)}">${esc(label(st))}</span> <strong>${esc(q.title||'Recording')}</strong> <span class="sub">${esc(q.link||'')}</span>${note}
+  <div class="two"><div class="opt"><h3>Get the clips · about 5–10 min</h3><ol>
+    <li><a class="btn y lk" href="${esc(dl)}" target="_blank" rel="noopener">Download the recording</a><div class="sub">Opens Google Drive. For big files choose “Download anyway”.</div></li>
+    <li><button class="btn" data-pick="${esc(q.key)}">Add the downloaded file</button><div class="sub">Runs in this tab. Keep it open until the clips appear.</div></li></ol></div>
+  <div class="opt"><h3>Changed your mind?</h3><p class="sub">Remove this recording from your list.</p><p style="margin-top:12px"><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div></div></div>`}
+function renderRes(){
+  const box=$('#res');const q=docOf(shown)||(jobs[shown]&&jobs[shown].doc);if(!q){box.hidden=true;box.innerHTML='';return}box.hidden=false;
+  const st=statusOf(q),cs=clipsOf(q);
+  if(st==='Sheet'){box.innerHTML=`<div class="note"><strong>This recording is in the FRND Live recordings sheet</strong>, so its moments and clips were added to the Ad Clips sheet. ${safeUrl(q.sheet)?`<a href="${esc(q.sheet)}" target="_blank" rel="noopener">Open the Ad Clips sheet</a>`:''}</div>`;return}
+  if(!cs.length&&(!jobs[q.key]||jobs[q.key].failed)&&q.link&&['Queued','Stopped','Failed'].includes(st)){box.innerHTML=selfServe(q,st);return}
+  if(st==='Failed'){box.innerHTML=`<div class="note"><strong>Couldn't process this recording.</strong> ${esc(q.reason||'Try again, or send the link instead.')}<p><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div>`;return}
+  if(st==='Stopped'&&!cs.length){box.innerHTML=`<div class="note"><strong>Stopped:</strong> the tab was closed before the clips were ready. Add the same video again to start over.<p><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div>`;return}
+  if(!cs.length){box.innerHTML=progress(q,st);return}
+  const cats=(sel.size?[...sel]:CATS).map(cat=>{const l=cs.filter(c=>(c.cats||[]).includes(cat)).sort((a,b)=>b.strength-a.strength);
+    return l.length?`<div class="cat"><div class="cn">${esc(cat)}<small>${l.length} clip${l.length>1?'s':''}</small></div><div class="row">${l.map(card).join('')}</div></div>`:''}).join('');
+  const chips=CATS.filter(c=>cs.some(x=>(x.cats||[]).includes(c))).map(c=>`<button class="chip" aria-pressed="${sel.has(c)}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const held=q.held&&q.held.length?`<details class="held"><summary>${q.held.length} moment${q.held.length>1?'s':''} held back</summary>${q.held.map(h=>`<p>${esc(h.start)}–${esc(h.end)} ${esc(h.title)}: ${esc(h.reason)}</p>`).join('')}</details>`:'';
+  const saving=st!=='Done'?`<div class="warn">${jobs[q.key]?'Clips are ready to download. Saving them for the team, keep this tab open…':'Still saving clips…'}</div>${stopBtn(q.key)}`:'';
+  box.innerHTML=`<div class="rh"><h2>${esc(q.title||'Recording')}</h2><div class="meta">${q.duration?`<span>${esc(q.duration)}</span>`:''}<span>${cs.length} clips</span>${safeUrl(q.link)?`<a href="${esc(q.link)}" target="_blank" rel="noopener">Open full recording</a>`:q.fileName?`<span>${esc(q.fileName)}</span>`:''}</div><div>${esc(q.summary||'')}</div>${saving}${st==='Done'?'<div class="warn">These clips are only in this tab. Download the ones you need before you close or reload it.</div>':''}</div><div class="chips">${chips}</div>${cats||'<p class="empty">No clips in this category.</p>'}${held}`;
+}
+function show(k){shown=k;sel.clear();renderMine();renderRes();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
+let rq=0;function rerender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;renderMine();renderRes()})}
+setInterval(()=>{const q=docOf(shown);if(q&&(jobs[q.key]||statusOf(q)==='Processing'))renderRes()},20000);
+
+/* ---------- player, download, feedback ---------- */
+function open(id){const c=byId[id];if(!c)return;cur=c;const v=$('#vid');v.src=c.src;if(c.thumbSrc)v.poster=c.thumbSrc;v.play().catch(()=>{});
+  $('#pt').textContent=c.title;$('#ptags').innerHTML=(c.cats||[]).map(x=>`<span>${esc(x)}</span>`).join('');
+  $('#pdl').innerHTML=[['Recording',c.rec.title||c.rec.fileName],['Moment',`${c.start}–${c.end} (${c.len}s)`],['On stage',c.stage],['What happens',c.what],['Hook',c.hook],['Ad angle',c.angle],['Strength',`${c.strength} of 5`],['Editing notes',c.notes]].filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const a=$('#psrc');a.style.display=c.at?'inline-flex':'none';a.href=c.at||'#';
+  const mine=(fb[c.id]||[]).find(x=>x.by===uid);$('#pnote').value=mine?mine.note||'':'';
+  for(const b of document.querySelectorAll('#pfb button'))b.className='btn '+(mine&&mine.verdict===b.dataset.v?'':'ghost');
+  $('#pfb').style.display=db&&uid?'flex':'none';$('#pfbs').textContent=fbLine(c.id);$('#ov').classList.add('on');$('#px').focus()}
+function close(){$('#ov').classList.remove('on');const v=$('#vid');v.pause();v.removeAttribute('src');v.load()}
+async function download(id,btn){const c=byId[id];if(!c)return;if(!dlr){toast('Could not start the download in this browser.');return}
+  const old=btn.textContent;try{btn.textContent='Preparing…';btn.disabled=true;const res=await fetch(c.src);if(!res.ok)throw 0;
+    const name=`${(c.rec.title||'clip').replace(/[^A-Za-z0-9]+/g,'-')}_${c.start.replace(':','m')}s_${(c.title||'').replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)}.mp4`;
+    await dlr.save({filename:name,data:await res.blob()});toast('Saved '+name)}
+  catch(e){toast(e&&e.code==='declined'?'Download cancelled':e&&e.code==='rate_limited'?'One download at a time, try again in a moment':'Could not download this clip')}
+  finally{btn.textContent=old;btn.disabled=false}}
+async function vote(v){if(!db||!uid||!cur)return;try{await db.collection('feedback').doc(cur.id+'__'+uid).set({clip:cur.id,verdict:v,note:$('#pnote').value.trim().slice(0,500),title:cur.title||'',by:uid,at:new Date().toISOString()});
+  for(const b of document.querySelectorAll('#pfb button'))b.className='btn '+(b.dataset.v===v?'':'ghost');toast('Feedback saved, Claude learns from it')}catch(e){toast('Could not save feedback')}}
+
+/* ---------- link queue ---------- */
+$('#form').addEventListener('submit',async e=>{e.preventDefault();const link=$('#link').value.trim(),f=fid(link);
+  if(!f||!/^https:\/\/(drive|docs)\.google\.com\//.test(link)){$('#msg').textContent='That doesn’t look like a Google Drive file link.';return}
+  if(!db||!uid){$('#msg').textContent='Could not add the link in this browser.';return}
+  $('#link').value='';const key=f+'__'+uid;
+  if(docOf(key)){$('#msg').textContent='Already in your recordings.';show(key);return}
+  try{await db.collection('requests').doc(key).set({key,kind:'link',link,fileId:f,status:'Queued',by:uid,at:new Date().toISOString()});$('#msg').textContent='Link added. Download the recording, then add the file below.';show(key)}
+  catch(err){$('#msg').textContent='Could not add the link.'}});
+
+/* ---------- in-browser pipeline for a downloaded video ---------- */
+const wv=$('#wv');
+function seek(t){return new Promise((res,rej)=>{const done=()=>{wv.removeEventListener('seeked',done);clearTimeout(to);res()};const to=setTimeout(()=>{wv.removeEventListener('seeked',done);res()},4000);wv.addEventListener('seeked',done);wv.currentTime=Math.min(Math.max(0,t),Math.max(0,wv.duration-0.2))})}
+async function frameCanvas(t,w){await seek(t);const h=Math.round(w*wv.videoHeight/wv.videoWidth);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(wv,0,0,w,h);return c}
+function labelOn(ctx,x,y,text,size){ctx.font=`700 ${size}px Figtree,Arial`;const w=ctx.measureText(text).width+8;ctx.fillStyle='#000';ctx.fillRect(x,y,w,size+6);ctx.fillStyle='#ffde00';ctx.fillText(text,x+4,y+size+1)}
+const toBlob=(c,q=.72)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+async function sheetsOf(times,cols,rows,w,onEach){const out=[],per=cols*rows;
+  for(let i=0;i<times.length;i+=per){const part=times.slice(i,i+per);const fh=Math.round(w*wv.videoHeight/wv.videoWidth);
+    const c=document.createElement('canvas');c.width=cols*w;c.height=Math.ceil(part.length/cols)*fh;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+    for(let k=0;k<part.length;k++){await seek(part[k]);x.drawImage(wv,(k%cols)*w,Math.floor(k/cols)*fh,w,fh);labelOn(x,(k%cols)*w+2,Math.floor(k/cols)*fh+2,fmt(part[k]),Math.max(12,Math.round(w/9)));onEach&&onEach()}
+    out.push({blob:await toBlob(c),from:part[0],to:part[part.length-1]})}
+  return out}
+let ffmpeg=null,mounted=null;
+async function ff(){if(ffmpeg&&ffmpeg.loaded)return ffmpeg;if(!window.FFmpegWASM)throw new Error('Video tools did not load');ffmpeg=new FFmpegWASM.FFmpeg();
+  await ffmpeg.load({coreURL:new URL('ff/ffmpeg-core.js',document.baseURI).href,wasmURL:new URL('ff/ffmpeg-core.wasm',document.baseURI).href});return ffmpeg}
+async function mount(file){const f=await ff();if(mounted===file)return'/in/'+file.name;if(mounted){try{await f.unmount('/in')}catch(e){}}else{try{await f.createDir('/in')}catch(e){}}
+  const ok=await f.mount('WORKERFS',{files:[file]},'/in');if(!ok)throw new Error('Could not open the video file');mounted=file;return'/in/'+file.name}
+const SND={sing:['Singing','Choir','Chant','Rapping','Humming','Song'],music:['Music','Musical instrument'],speech:['Speech','Conversation','Narration, monologue'],laugh:['Laughter','Giggle','Snicker','Belly laugh','Chuckle, chortle'],clap:['Applause','Clapping','Cheering','Crowd']};
+const SNDOF={};for(const k in SND)for(const n of SND[k])SNDOF[n]=k;
+let aud=null,audTried=false;
+async function classifier(){if(audTried)return aud;audTried=true;
+  try{const mp=await import(new URL('mp/audio_bundle.mjs',document.baseURI).href);const fs=await mp.FilesetResolver.forAudioTasks(new URL('mp/wasm',document.baseURI).href);
+    const model=new Uint8Array(await (await fetch(new URL('mp/yamnet-model.wasm',document.baseURI).href)).arrayBuffer());/* the YAMNet sound model; named .wasm only so the host serves it */
+    aud=await mp.AudioClassifier.createFromOptions(fs,{baseOptions:{modelAssetBuffer:model},categoryAllowlist:Object.keys(SNDOF)})}catch(e){aud=null}
+  return aud}
+/* per-second sound: loudness (dB) + what kind of sound it is (speech / singing / music / laughter / clapping) */
+async function listen(file,dur,onProg){const f=await ff(),p=await mount(file),cls=await classifier(),sec=[],CH=300;
+  for(let a=0;a<dur;a+=CH){
+    await f.exec(['-ss',String(a),'-t',String(CH),'-i',p,'-vn','-ac','1','-ar','16000','-f','s16le','/a.raw']);
+    let raw;try{raw=await f.readFile('/a.raw');await f.deleteFile('/a.raw')}catch(e){break}
+    const s=new Int16Array(raw.buffer,raw.byteOffset,raw.byteLength>>1);if(!s.length)break;
+    const fl=new Float32Array(s.length);for(let i=0;i<s.length;i++)fl[i]=s[i]/32768;
+    const n=Math.floor(s.length/16000);
+    for(let i=0;i<n;i++){let e=0;for(let k=i*16000;k<(i+1)*16000;k++)e+=fl[k]*fl[k];sec[a+i]={db:10*Math.log10(e/16000+1e-10),sing:0,music:0,speech:0,laugh:0,clap:0}}
+    if(cls)for(let o=0;o<fl.length;o+=320000){let res=[];try{res=cls.classify(fl.subarray(o,Math.min(fl.length,o+320000)),16000)}catch(e){}
+      for(const r of res){const t=a+Math.floor(o/16000+(r.timestampMs||0)/1000),x=sec[t];if(!x||!r.classifications||!r.classifications[0])continue;
+        for(const c of r.classifications[0].categories){const k=SNDOF[c.categoryName];if(k&&c.score>x[k])x[k]=c.score}}
+      await sleep(0)}
+    onProg&&onProg(Math.min(dur,a+CH))}
+  sec.heard=!!cls;return sec}
+const isSong=x=>x.sing>.2||x.music>.45,isTalk=x=>x.speech>.5&&!isSong(x),isLaugh=x=>x.laugh>.08,isClap=x=>x.clap>.12;
+function soundTable(sec,step,from=0,to=Infinity){const rows=[];for(let t=Math.max(0,Math.floor(from/step)*step);t<Math.min(sec.length,to);t+=step){const w=sec.slice(t,t+step).filter(Boolean);if(!w.length)break;
+    const db=w.reduce((a,b)=>a+b.db,0)/w.length,pc=f=>Math.round(100*w.filter(f).length/w.length);
+    let r=`${fmt(t)} ${db.toFixed(0)} dB`;if(sec.heard){const so=pc(isSong),ta=pc(isTalk),la=w.filter(isLaugh).length,cl=w.filter(isClap).length;r+=`, ${so>=ta?`singing/music ${so}%, talking ${ta}%`:`talking ${ta}%, singing/music ${so}%`}${la?`, LAUGHTER ${la}s`:''}${cl?`, clapping/cheering ${cl}s`:''}${db<-45?', near silent':''}`}
+    rows.push(r)}return rows.join('\n')}
+function soundProfile(sec){const w=sec.filter(Boolean);if(!sec.heard||!w.length)return'';const pc=f=>Math.round(100*w.filter(f).length/w.length);
+  const hits=[];for(let t=0;t<sec.length;t++){const x=sec[t];if(x&&isLaugh(x)&&(!hits.length||t-hits[hits.length-1].t>4))hits.push({t,s:x.laugh})}
+  hits.sort((a,b)=>b.s-a.s);const top=hits.slice(0,20).sort((a,b)=>a.t-b.t).map(h=>fmt(h.t)).join(', ');
+  return `Sound profile of the whole live (from a sound classifier, it hears the kind of sound, not the words): singing/music ${pc(isSong)}% of the time, talking ${pc(isTalk)}%, quiet ${pc(x=>x.db<-45)}%.${top?` Laughter heard around: ${top}.`:' No clear laughter heard.'}`}
+/* no Claude key: pick windows by sound alone */
+function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)return[];
+  const dbs=all.map(x=>x.db).sort((a,b)=>a-b),med=dbs[Math.floor(dbs.length/2)];
+  const sc=t=>{const x=sec[t];if(!x)return 0;return(isLaugh(x)?6:0)+(isClap(x)?4:0)+(isSong(x)?1.5:0)+(isTalk(x)?.5:0)+Math.max(-2,Math.min(3,(x.db-med)/5))-(x.db<-45?3:0)};
+  const end=Math.min(sec.length,Math.floor(dur)),L=Math.min(36,end),first=end>120?20:0,cand=[];let s=0;
+  for(let t=first;t<first+L;t++)s+=sc(t);
+  for(let a=first;a+L<=end;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);if(s>0)cand.push({a,s})}
+  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=75))picks.push(c)}
+  return picks.map((p,i)=>{let a=p.a;const w0=sec.slice(a,a+L).filter(Boolean),fl=w0.findIndex(isLaugh);
+    if(fl>10)a=Math.max(0,Math.min(a+fl-8,end-L));
+    const w=sec.slice(a,a+L).filter(Boolean),pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,song=pc(isSong)>=.4;
+    return{s:a,e:a+L,cats:song?['Music']:la>=2?['Humor','Reaction Videos']:['Others'],title:song?'Singing':la>=2?'Laugh moment':'Lively talk',
+      what:`Sound: ${song?'singing or music':la>=2?'laughter with talking':'animated talking'} (${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}).`,
+      hook:'',angle:'',strength:i<2?4:i<5?3:2,stage:'',notes:'Picked by sound only, without Claude. Watch it and check the brand rules before using.'}})}
+function feedbackText(){const all=Object.values(fb).flat().filter(x=>x.note).slice(-25);return all.length?'\nAd-team feedback on earlier clips (follow it):\n'+all.map(x=>`- ${x.verdict==='use'?'Liked':'Rejected'} "${x.title||x.clip}": ${x.note}`).join('\n'):''}
+async function askJSON(prompt,images){let lastErr;for(let a=0;a<2;a++){try{return await sample.json(prompt,{images,modelTier:'default',cache:false})}catch(e){lastErr=e;if(e&&e.code!=='invalid_json'&&e.code!=='upstream_error')break}}throw lastErr}
+function whiteFrac(c,x0,y0,x1,y1){const x=c.getContext('2d');const W=c.width,H=c.height;const d=x.getImageData(Math.floor(W*x0),Math.floor(H*y0),Math.max(1,Math.floor(W*(x1-x0))),Math.max(1,Math.floor(H*(y1-y0)))).data;let n=0,lum=0;for(let i=0;i<d.length;i+=4){if(d[i]>245&&d[i+1]>245&&d[i+2]>245)n++;lum+=d[i]+d[i+1]+d[i+2]}return{white:n/(d.length/4),lum:lum/(d.length/4)/3}}
+async function badSeconds(a,b){const bad=new Set();for(let t=Math.floor(a);t<=b;t++){const c=await frameCanvas(t,72);const mid=whiteFrac(c,.12,.3,.88,.7),low=whiteFrac(c,0,.55,1,1),all=whiteFrac(c,0,0,1,1);if(mid.white>.3||low.white>.45||all.lum<12)bad.add(t)}return bad}
+function bestWindow(s,e,bad,lo,hi){const L=e-s;let best=null;for(let a=Math.max(lo,Math.floor(s-8));a+Math.min(L,20)<=Math.min(hi,e+8);a++){let len=0;while(len<L&&a+len<=hi&&!bad.has(Math.floor(a+len)))len++;const ov=Math.max(0,Math.min(a+len,e)-Math.max(a,s));const score=(len>=Math.min(L,30)?1000:0)+len*2+ov-Math.abs(a-s)*.5;if(len>=Math.min(L,20)&&(!best||score>best.score))best={a,len,score}}return best}
+async function runUpload(file,linkDoc){
+  if(!/^video\//.test(file.type)&&!/\.(mp4|mov|m4v|webm)$/i.test(file.name)){$('#msg').textContent='Please add a video file (mp4).';return}
+  sample=window.frndSample?window.frndSample():sample;
+  const key=linkDoc?linkDoc.key:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+(uid?'__'+uid:'');
+  if(jobs[key]&&jobs[key].stage<6&&!jobs[key].failed){toast('This recording is already being processed in this tab.');return}
+  const t0=Date.now(),j=jobs[key]={key,file,stage:1,note:'Opening the video…',clips:[],doc:{key,kind:'upload',fileName:file.name,status:'Processing',stage:1,by:uid,at:(linkDoc&&linkDoc.at)||new Date().toISOString(),startedAt:new Date().toISOString(),...(linkDoc?{link:linkDoc.link,fileId:linkDoc.fileId||fid(linkDoc.link)}:{})}};
+  let chain=Promise.resolve();const ref=db&&uid?db.collection('requests').doc(key):null;
+  const chk=()=>{if(j.cancelled)throw new Error('cancelled')};j.ref=ref;j.pending=()=>chain;
+  const save=(patch,full)=>{if(j.cancelled)return;Object.assign(j.doc,patch);if(!ref)return;chain=chain.then(()=>full?ref.set({...j.doc}):ref.update({...patch,beat:new Date().toISOString()})).catch(()=>{})};
+  save({},true);$('#msg').textContent='Working on it below. Keep this tab open.';show(key);
+  const beat=setInterval(()=>save({}),60000);
+  const stage=(n,note,etaSec)=>{chk();j.stage=n;j.note=note;if(etaSec)j.eta=Date.now()+etaSec*1000;save({stage:n,eta:j.eta?new Date(j.eta).toISOString():''});rerender()};
+  try{
+    const url=URL.createObjectURL(file);wv.src=url;
+    await new Promise((res,rej)=>{wv.onloadedmetadata=res;wv.onerror=()=>rej(new Error('This browser can’t read this video format. Try Chrome, or send the link instead.'))});
+    const dur=wv.duration;if(!isFinite(dur)||dur<20)throw new Error('The video looks empty or too short.');
+    const dm=dur/60,est=Math.round(40+dm*4+90+120+60+60);
+    const m=file.name.match(/(20\d\d)(\d\d)(\d\d)/);const dateLabel=m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+    save({duration:fmt(dur)+' recording',title:file.name.replace(/\.[^.]+$/,'')});stage(1,'Reading frames and sound…',est);
+    const step=Math.max(10,Math.ceil(dur/300)),times=[];for(let t=2;t<dur-1;t+=step)times.push(t);
+    let got=0,heardTo=0;const loudP=listen(file,dur,t=>{heardTo=t}).catch(()=>null);
+    const sheets=await sheetsOf(times,8,5,128,()=>{chk();got++;if(got%20===0){j.note=`Reading frames ${got}/${times.length}…`;rerender()}});
+    j.note='Listening to the sound (singing, talking, laughter)…';rerender();const tick=setInterval(()=>{j.note=`Listening to the sound… ${fmt(heardTo)} of ${fmt(dur)}`;rerender()},3000);let per;try{per=await loudP}finally{clearInterval(tick)}chk();
+    let clips,held=[];
+    if(sample){const lim=await sample.limits().catch(()=>null);const maxImg=Math.max(1,Math.min(20,(lim&&lim.images&&lim.images.maxCount)||8));
+    stage(2,'Claude is looking through the whole live…',est-Math.round((Date.now()-t0)/1000));
+    const groups=[];for(let i=0;i<sheets.length;i+=maxImg)groups.push(sheets.slice(i,i+maxImg));
+    const p1=await Promise.all(groups.map((g,gi)=>askJSON(`${rules}${feedbackText()}
+
+You are picking ad moments from a FRND Live screen recording${groups.length>1?` (part ${gi+1} of ${groups.length})`:''}. The images are contact sheets: frames every ${step} s, each labelled with its time (m:ss) in yellow, read left to right, top to bottom. They cover ${fmt(g[0].from)} to ${fmt(g[g.length-1].to)} of a ${fmt(dur)} recording. The host's name is shown top-left of each frame; guest tiles on stage are at the top right; chat is bottom-left; gift animations pop up mid-screen.
+${per?`${soundProfile(per)}\nSound per ${step} s (loudness, then what kind of sound it is):\n${soundTable(per,step,g[0].from,g[g.length-1].to+step)}\nUse the sound to decide what kind of live this is and each window's categories: singing/music means a Music moment (Movies too if it is a film song), laughter means Humor or Reaction Videos, steady talking is conversation. Windows with laughter, singing with a guest on stage, or clapping are strong candidates; near-silent stretches are not.`:''}
+
+Pick up to ${Math.min(12,4+6*g.length)} candidate windows (each 30-90 s) that could become brand-safe ad clips, best first. Skip anything that breaks the brand rules. Reply with only JSON:
+{"host":"name shown top-left","summary":"3-4 sentences about this live (topic, guests, host energy)","candidates":[{"start":"m:ss","end":"m:ss","why":"what happens, short","cats":["Music"]}]}`,g.map(x=>x.blob))));
+    chk();const host=(p1.find(x=>x&&x.host)||{}).host||'';const summary=p1.map(x=>x&&x.summary).filter(Boolean).join(' ');
+    let cands=p1.flatMap(x=>(x&&Array.isArray(x.candidates))?x.candidates:[]).map(c=>({s:parseT(c.start),e:parseT(c.end),why:String(c.why||''),cats:Array.isArray(c.cats)?c.cats.filter(z=>CATS.includes(z)):[]})).filter(c=>isFinite(c.s)&&isFinite(c.e)&&c.e>c.s&&c.s<dur).slice(0,14);
+    if(!cands.length)throw new Error('Claude found no brand-safe moments in this recording.');
+    const title=[host||'Recording',dateLabel].filter(Boolean).join(', ');
+    j.moments=cands.map(c=>({start:fmt(c.s),end:fmt(Math.min(c.e,dur)),cats:c.cats.length?c.cats:['Others'],title:c.why}));
+    save({title,summary,moments:j.moments});
+    stage(3,'Claude is choosing the exact 30–40 s cuts…',est-Math.round((Date.now()-t0)/1000));
+    const detail=[];for(const c of cands){chk();const a=Math.max(0,c.s-5),b=Math.min(dur-0.5,c.e+5),ts=[];for(let k=0;k<8;k++)ts.push(a+(b-a)*k/7);detail.push({c,a,b,img:(await sheetsOf(ts,4,2,270))[0].blob})}
+    const per2=Math.max(1,Math.min(6,maxImg)),dg=[];for(let i=0;i<detail.length;i+=per2)dg.push(detail.slice(i,i+per2));
+    const p2=await Promise.all(dg.map(g=>askJSON(`${rules}${feedbackText()}
+
+Final pass on candidate moments from a FRND Live recording (host: ${host||'unknown'}). Each image is ONE candidate: 8 frames across its window, labelled with time (m:ss). Candidates, in image order:
+${g.map((d,i)=>`#${i+1}: window ${fmt(d.a)}-${fmt(d.b)}. First look: ${d.c.why}.${per?` Sound: ${soundTable(per,5,d.a,d.b).split('\n').join('; ')}`:''}`).join('\n')}
+
+For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it is only a gift animation) or hold it back if it breaks the brand rules or is weak. Start and end the clip away from white pop-ups, panels and black screens you can see. Reply with only JSON:
+{"clips":[{"n":1,"start":"m:ss","end":"m:ss","title":"2-5 word label","cats":["Music","Anyone can go live on FRND Live"],"what":"what happens, 1-2 sentences, quote chat if readable","hook":"short ad hook / caption idea","angle":"ad angle","strength":4,"stage":"Guests on stage | Host alone | Host + chat","notes":"editing notes: overlays to crop or blur, music-rights check for film songs"}],"held":[{"n":2,"start":"m:ss","end":"m:ss","title":"label","reason":"why not"}]}`,g.map(d=>d.img))));
+    chk();clips=p2.flatMap(x=>(x&&Array.isArray(x.clips))?x.clips:[]).map(c=>({...c,s:parseT(c.start),e:parseT(c.end),cats:(Array.isArray(c.cats)?c.cats:[]).filter(z=>CATS.includes(z)),strength:Math.max(1,Math.min(5,Math.round(+c.strength||3)))})).filter(c=>isFinite(c.s)&&isFinite(c.e)&&c.e>c.s);
+    held=p2.flatMap(x=>(x&&Array.isArray(x.held))?x.held:[]).map(h=>({start:String(h.start||''),end:String(h.end||''),title:String(h.title||''),reason:String(h.reason||'')}));
+    clips.sort((a,b)=>b.strength-a.strength);clips=clips.slice(0,10);
+    if(!clips.length)throw new Error('No clip passed the brand rules in this recording.');
+    }else{if(!per||!per.heard)throw new Error('Could not listen to the sound of this video, so no moments were found. Add a Claude key in Settings to pick with Claude.');
+      stage(2,'Finding moments by sound (laughter, singing, lively talk)…',70);
+      clips=soundPicks(per,dur);if(!clips.length)throw new Error('No lively moments were heard in this recording.');
+      save({summary:soundProfile(per).replace(/^Sound profile[^:]*:\s*/,'Sound: ').replace(/ \(from a sound classifier[^)]*\)/,'')+' Picked by sound only: watch each clip and check the brand rules before using it.'});
+      stage(3,'Choosing the cuts…',50)}
+    j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});
+    stage(4,'Checking for pop-ups and cutting the clips…',Math.round(30+clips.length*14));
+    const f=await ff(),p=await mount(file);let n=0;
+    for(const c of clips){chk();n++;j.note=`Cutting clip ${n} of ${clips.length}…`;rerender();
+      let L=Math.min(40,Math.max(c.e-c.s,6));if(c.e-c.s>40)c.e=c.s+40;
+      if(L>=20){const bad=await badSeconds(Math.max(0,c.s-8),Math.min(dur-1,c.e+8));if(bad.size){const w=bestWindow(c.s,c.s+L,bad,0,dur-1);if(w){c.s=w.a;L=Math.min(L,w.len);c.notes=((c.notes||'')+' Cut moved off a pop-up.').trim()}else c.notes=((c.notes||'')+' Check: a pop-up or panel shows inside.').trim()}}
+      c.e=c.s+L;const out=`/c${n}.mp4`;
+      await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(L.toFixed(2)),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',out]);
+      const data=await f.readFile(out);await f.deleteFile(out);const blob=new Blob([data],{type:'video/mp4'});
+      const th=await toBlob(await frameCanvas(c.s+1.5,200),.75);
+      j.clips.push({id:key.split('__')[0]+'-'+n,start:fmt(c.s),end:fmt(c.e),len:Math.round(L),cats:c.cats.length?c.cats:['Others'],title:String(c.title||'Clip'),what:String(c.what||''),hook:String(c.hook||''),angle:String(c.angle||''),strength:c.strength,stage:String(c.stage||''),notes:String(c.notes||''),local:URL.createObjectURL(blob),thumbLocal:URL.createObjectURL(th),_blob:blob,_thumb:th,_s:c.s,_L:L});
+      rerender()}
+    toast('Clips are ready. Saving them for the team…');
+    stage(5,'Finishing…',5);
+    if(assets){let k=0;for(const c of j.clips){chk();k++;j.note=`Saving clip ${k} of ${j.clips.length}…`;rerender();
+      try{let b=c._blob;
+        if(b.size>19.5*1048576){j.note=`Clip ${k} is large, making a smaller team copy…`;rerender();const o='/s.mp4';
+          await f.exec(['-ss',String(c._s.toFixed(2)),'-i',p,'-t',String(c._L.toFixed(2)),'-vf','scale=540:-2','-c:v','libx264','-preset','ultrafast','-b:v','1600k','-maxrate','2000k','-bufsize','3200k','-c:a','aac','-b:a','96k','-movflags','+faststart',o]);
+          const d=await f.readFile(o);await f.deleteFile(o);b=new Blob([d],{type:'video/mp4'})}
+        const up=await assets.upload(b,{type:'video/mp4'}),ut=await assets.upload(c._thumb,{type:'image/jpeg'});c.asset=up.id;c.thumb=ut.id}catch(e){c.saveError=true}}}
+    chk();
+    const keep=j.clips.filter(c=>c.asset).map(({local,thumbLocal,_blob,_thumb,_s,_L,saveError,...r})=>r);
+    save({clips:keep,status:'Done',stage:5,finishedAt:new Date().toISOString()});
+    j.stage=6;j.note='';$('#msg').textContent='';rerender();
+    if(keep.length<j.clips.length)toast(assets?'Some clips could not be saved for the team, download them now.':'Clips are only in this tab: download the ones you need.');
+    else toast('Done. Your team can open these clips here too.');
+  }catch(e){if(j.cancelled){for(const c of j.clips){try{URL.revokeObjectURL(c.local);URL.revokeObjectURL(c.thumbLocal)}catch(_){}}return}
+    const reason=(e&&(e.message||e.code))||'Something went wrong.';save({status:'Failed',reason:String(reason).slice(0,300)});j.failed=true;toast(String(reason));rerender()}
+  finally{clearInterval(beat)}
+}
+async function cancel(key,btn){const q=docOf(key);if(!q)return;if(q.kind!=='upload'&&q.status==='Processing'){toast('Claude has already started this one.');return}
+  btn.disabled=true;try{if(db&&uid)await db.collection('requests').doc(key).delete();delete jobs[key];reqs=reqs.filter(x=>x.key!==key);if(shown===key)shown=reqs[0]?reqs[0].key:null;toast('Removed.');$('#msg').textContent='';rerender()}
+  catch(e){btn.disabled=false;toast('Could not remove it.')}}
+function stop(key){const j=jobs[key];if(!j||j.stage>=6||j.failed)return;
+  if(!(j.confirmUntil>Date.now())){j.confirmUntil=Date.now()+6000;rerender();setTimeout(rerender,6100);return}
+  j.cancelled=true;gone.set(key,Date.now());
+  const others=Object.values(jobs).some(x=>x!==j&&x.stage<6&&!x.failed);
+  if(!others&&ffmpeg){try{ffmpeg.terminate()}catch(e){}ffmpeg=null;mounted=null}
+  (async()=>{try{await j.pending();if(j.ref)await j.ref.delete()}catch(e){}})();
+  delete jobs[key];reqs=reqs.filter(x=>x.key!==key);if(shown===key)shown=reqs[0]?reqs[0].key:null;$('#msg').textContent='';toast('Cancelled. Nothing was saved.');rerender()}
+function modeLine(){const has=!!(window.frndSample&&window.frndSample());$('#mode').textContent=has?'Moments are picked by Claude, with the FRND brand rules.':'Moments are picked by sound only. Add a Claude key in Settings for brand-rule checks.'}
+{const S=window.frndSettings,so=$('#sov');
+  const openS=()=>{$('#skey').value=S.ls.get('frnd_claude_key');$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;so.classList.add('on');$('#skey').focus()},closeS=()=>so.classList.remove('on');
+  $('#setb').addEventListener('click',openS);$('#sx').addEventListener('click',closeS);so.addEventListener('click',e=>{if(e.target===so)closeS()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&so.classList.contains('on'))closeS()});
+  $('#ssave').addEventListener('click',()=>{S.ls.set('frnd_claude_key',$('#skey').value.trim());const m=$('#smodel').value.trim();S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');modeLine();closeS();toast('Saved in this browser.')});
+  $('#sclear').addEventListener('click',()=>{S.ls.set('frnd_claude_key','');$('#skey').value='';modeLine();toast('Key removed from this browser.')});
+  modeLine()}
+let pickKey=null;
+$('#file2').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';const q=docOf(pickKey);pickKey=null;if(f)runUpload(f,q&&q.link?q:null)});
+const dropEl=$('#drop');
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)runUpload(f)});
+dropEl.addEventListener('dragover',e=>{e.preventDefault();dropEl.classList.add('over')});
+dropEl.addEventListener('dragleave',()=>dropEl.classList.remove('over'));
+dropEl.addEventListener('drop',e=>{e.preventDefault();dropEl.classList.remove('over');const f=e.dataTransfer.files[0];if(f)runUpload(f)});
+window.addEventListener('beforeunload',e=>{if(Object.values(jobs).some(j=>j.stage<6&&!j.failed)){e.preventDefault();e.returnValue=''}});
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.pick){pickKey=t.dataset.pick;$('#file2').click();return}
+  if(t.dataset.stop){stop(t.dataset.stop);return}
+  if(t.dataset.cancel){cancel(t.dataset.cancel,t);return}
+  if(t.dataset.open)show(t.dataset.open);else if(t.dataset.id)open(t.dataset.id);else if(t.dataset.dl)download(t.dataset.dl,t);
+  else if(t.dataset.c){sel.has(t.dataset.c)?sel.delete(t.dataset.c):sel.add(t.dataset.c);renderRes()}
+  else if(t.id==='px')close();else if(t.id==='pdown'&&cur)download(cur.id,t);else if(t.dataset.v)vote(t.dataset.v)});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('on'))close()});
+(async()=>{
+  try{dlr=await claude.use('downloads')}catch(e){}
+  try{sample=await claude.use('sample')}catch(e){}
+  try{assets=await claude.use('assets')}catch(e){}
+  try{const u=await claude.use('user');uid=u?await u.id():null}catch(e){}
+  try{db=await claude.use('db')}catch(e){}
+  if(!db||!uid)return;
+  db.doc('config/rules').onSnapshot(s=>{const d=s.exists&&s.data();if(d&&typeof d.text==='string'&&d.text.length>50)rules=d.text},()=>{});
+  db.collection('requests').where('by','==',uid).onSnapshot(s=>{
+    reqs=s.docs.map(d=>({key:d.id,...d.data()})).filter(q=>!(gone.has(q.key)&&Date.parse(q.at||'')<=gone.get(q.key))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    if(!shown&&reqs[0])shown=reqs[0].key;rerender()},()=>{});
+  db.collection('feedback').onSnapshot(s=>{fb={};for(const d of s.docs){const x=d.data();(fb[x.clip]=fb[x.clip]||[]).push(x)}
+    for(const el of document.querySelectorAll('[data-fb]'))el.textContent=fbLine(el.dataset.fb);if(cur)$('#pfbs').textContent=fbLine(cur.id)},()=>{});
+})();
+}
+</script>
+</body>
+</html>
