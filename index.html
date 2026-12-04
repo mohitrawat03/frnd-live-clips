@@ -113,6 +113,8 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
 #pfb,#pfbs,.c .fb{display:none!important}
 .set{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 0!important;font-size:14px}
 .set .btn{min-height:44px;padding:0 16px}
+.set .lg{font-weight:700;color:#fff}.set select{min-height:44px;border-radius:10px;border:2px solid #ffffff40;background:#ffffff14;color:#fff;padding:0 10px;font-size:15px}.set select option{color:#1b1030}
+.flg{color:light-dark(#b3261e,#ff9d94);font-size:13px;font-weight:600;margin-top:4px}
 .sp{position:relative;background:var(--card);color:var(--ink);border-radius:18px;max-width:520px;width:100%;padding:20px}
 .sp h2{font-size:28px;margin:0 50px 8px 0}.sp p{margin:8px 0;font-size:15px}
 .sp label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
@@ -125,9 +127,9 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
 <header class="top"><div class="in">
   <h1><span class="live">LIVE</span>FRND Live ad clips</h1>
   <p>Give a FRND live recording. It finds the ad-worthy moments and cuts 30–40 s clips by category, right in this browser tab. The video never leaves your computer. Every clip must pass the brand check before it can be downloaded.</p>
-  <p class="lab">Paste a Drive link <span>· then download the recording and add the file</span></p>
+  <p class="lab">Paste a Drive link or a video link <span>· read it directly, or download it and add the file</span></p>
   <form class="paste" id="form">
-    <input id="link" type="url" required placeholder="https://drive.google.com/file/d/…" aria-label="Drive link of the recording">
+    <input id="link" type="url" required placeholder="https://drive.google.com/file/d/… or another video link" aria-label="Link of the recording">
     <button class="btn" type="submit">Get clips</button>
   </form>
   <div class="drop" id="drop">
@@ -136,7 +138,8 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
     <div><strong>Already have the file? About 5–10 min.</strong> Add it here (or drop it on this box). It looks at the video and listens to the sound in this browser tab, so keep it open until the clips appear.</div>
   </div>
   <div class="msg" id="msg" role="status"></div>
-  <p class="set"><span id="mode"></span><button class="btn ghost" type="button" id="setb">Settings</button></p>
+  <p class="set"><label class="lg" for="lang">Language spoken in the live</label><select id="lang"><option value="hi">Hindi / Hinglish</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="en">English</option><option value="none">Other (words are not read)</option></select><button class="btn ghost" type="button" id="setb">Settings</button></p>
+  <p class="set" style="margin-top:8px!important"><span id="mode"></span></p>
 </div></header>
 <main><div class="in">
   <section class="box"><div class="bh">Your recordings</div><ul class="mine" id="mine"><li class="empty">Links and videos you add show up here.</li></ul></section>
@@ -144,6 +147,8 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
   <details class="box guide" id="guide"><summary>How clips are picked: brand rules, categories and sound guide</summary><div class="gi">
     <h3>Strict check on this site</h3>
     <ul><li>No clip can be downloaded until someone has watched it to the end with sound and ticked every brand rule.</li><li>Any political comment or any comment about men or women as a group means the clip is rejected. Relationship advice and friendly talk are fine.</li><li>Rejected clips are removed from the list.</li></ul>
+    <h3>Words check</h3>
+    <ul><li>The words spoken in each clip are read automatically in Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam or English. Choose the language at the top before adding a recording.</li><li>A clip in which a political party, politician, election or politics is heard is held back automatically.</li><li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li><li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li><li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, and Whisper by OpenAI.</li></ul>
     <h3>Brand rules: every clip must pass</h3>
     <ul>
       <li><strong>FRND is not a dating app.</strong> No flirting, compliments on looks ("so cute", "pretty"), proposals or marriage talk, romantic age questions, "add me" or Instagram or phone requests, or viewers asking the host for video calls or to dance.</li>
@@ -217,6 +222,8 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
   <p>With a Claude API key, Claude looks at the video and picks moments that follow the FRND brand rules. Without a key, moments are picked by sound only (laughter, singing, lively talk) and you check the brand rules yourself.</p>
   <label for="skey">Claude API key</label><input id="skey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
   <label for="smodel">Claude model</label><input id="smodel" type="text" autocomplete="off" spellcheck="false">
+  <label for="sgid">Google client ID, to read Drive links directly</label><input id="sgid" type="text" autocomplete="off" spellcheck="false" placeholder="1234567890-abc….apps.googleusercontent.com">
+  <p class="sub">Optional. Without it, a Drive recording is downloaded first and then added as a file.</p>
   <p class="sub">The key is kept only in this browser and is sent only to Claude (api.anthropic.com). Each person adds it once on their own computer.</p>
   <div class="pa"><button class="btn y" type="button" id="ssave">Save</button><button class="btn ghost" type="button" id="sclear">Remove key</button></div>
   <button class="x" type="button" id="sx" aria-label="Close">×</button>
@@ -265,6 +272,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
   window.FRND_STRICT_REVIEW=true; /* no clip can be downloaded before a person has done the brand check */
 })();
 </script>
+<script type="module" src="extras.js"></script>
 <script src="ff/ffmpeg.js"></script>
 <script>
 {
@@ -340,7 +348,7 @@ const needSec=c=>Math.max(3,(+c.len||30)*.85);
 function renderReview(){const box=$('#prv');if(!GATE||!cur){box.hidden=true;return}box.hidden=false;const r=rv(cur.id),seen=r.max>=needSec(cur);
   if(r.state==='passed'){box.innerHTML='<p class="ok"><strong>Reviewed.</strong> This clip passed the brand check and can be downloaded.</p>';$('#pdown').disabled=false;return}
   $('#pdown').disabled=true;
-  box.innerHTML=`<h3>Brand check before download</h3><p class="sub">${seen?'Tick each line that is true for this clip.':'First watch the clip to the end with the sound on. The check opens after that.'}</p>
+  box.innerHTML=`<h3>Brand check before download</h3>${(cur.flags||[]).length?`<p class="flg">The words check heard things to listen for: ${esc(cur.flags.join('; '))}</p>`:''}<p class="sub">${seen?'Tick each line that is true for this clip.':'First watch the clip to the end with the sound on. The check opens after that.'}</p>
   ${CHECKS.map((x,i)=>`<label class="ck"><input type="checkbox" data-ck="${i}" ${r.ticks[i]?'checked':''} ${seen?'':'disabled'}><span>${esc(x)}</span></label>`).join('')}
   <p class="sub" style="margin-top:10px">Categories (tap to change):</p><div class="chips" style="padding:0">${CATS.map(c=>`<button class="chip" type="button" aria-pressed="${(cur.cats||[]).includes(c)}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="pa"><button class="btn y" type="button" id="ppass" ${seen&&CHECKS.every((_,i)=>r.ticks[i])?'':'disabled'}>Passes all, unlock download</button><button class="btn ghost" type="button" id="prej">Reject this clip</button></div>`}
@@ -359,7 +367,7 @@ function card(c){return `<div class="c">
   <button class="th" data-id="${esc(c.id)}" aria-label="Play ${esc(c.title)}">${c.thumbSrc?`<img src="${esc(c.thumbSrc)}" alt="" loading="lazy">`:''}<span>${esc(c.len)}s</span></button>
   ${c.at?`<a class="tm" href="${esc(c.at)}" target="_blank" rel="noopener" title="Play from this moment in the full recording">${esc(c.start)}–${esc(c.end)}</a>`:`<span class="tm">${esc(c.start)}–${esc(c.end)}</span>`}
   <div class="tt">${esc(c.title)}</div><div class="dots" aria-label="Strength ${esc(c.strength)} of 5">${dots(+c.strength||0)}</div>
-  ${passed(c.id)?`<button class="btn y" data-dl="${esc(c.id)}">Download</button>`:`<button class="btn" data-id="${esc(c.id)}">Review to unlock</button>`}${GATE?`<div class="rvb ${passed(c.id)?'ok':''}">${passed(c.id)?'Reviewed':'Needs review'}</div>`:''}<div class="fb" data-fb="${esc(c.id)}">${esc(fbLine(c.id))}</div></div>`}
+  ${passed(c.id)?`<button class="btn y" data-dl="${esc(c.id)}">Download</button>`:`<button class="btn" data-id="${esc(c.id)}">Review to unlock</button>`}${GATE?`<div class="rvb ${passed(c.id)?'ok':''}">${passed(c.id)?'Reviewed':'Needs review'}</div>`:''}${(c.flags||[]).length?`<div class="flg">Listen for: ${esc(c.flags.join('; '))}</div>`:''}<div class="fb" data-fb="${esc(c.id)}">${esc(fbLine(c.id))}</div></div>`}
 function stopBtn(key){const j=jobs[key];if(!j||j.stage>=6||j.failed)return'';const sure=j.confirmUntil>Date.now();
   return `<p style="margin-top:12px"><button class="btn ghost" data-stop="${esc(key)}">${sure?'Tap again to cancel':'Cancel'}</button> <span class="sub">${sure?'This stops the work and removes this recording.':'Changed your mind? You can stop this any time.'}</span></p>`}
 function progress(q,st){
@@ -376,11 +384,12 @@ function progress(q,st){
     return ms.length?`<div class="cat"><div class="cn">${esc(cat)}<small>${ms.length}</small></div><div class="tl">${ms.map(m=>`<span><b>${esc(m.start)}–${esc(m.end)}</b> ${esc(m.title||m.why||'')}</span>`).join('')}</div></div>`:''}).join('')}`:'';
   return `<div class="note"><span class="st ${esc(st)}">${esc(label(st))}</span> <strong>${esc(q.title||q.fileName||'')}</strong>${q.duration?` <span class="sub">· ${esc(q.duration)}</span>`:''}${steps}${line}${live}</div>${prev}`;
 }
-function selfServe(q,st){const dl='https://drive.google.com/uc?export=download&id='+encodeURIComponent(q.fileId||fid(q.link)||'');
+function selfServe(q,st){const did=q.fileId||(/^https:\/\/(drive|docs)\.google\.com\//.test(q.link)?fid(q.link):''),dl=did?'https://drive.google.com/uc?export=download&id='+encodeURIComponent(did):q.link;
   const note=st==='Stopped'?'<div class="warn">The last try stopped because the tab was closed. Add the file again to restart.</div>':st==='Failed'?`<div class="warn">${esc(q.reason||'The last try did not finish.')}</div>`:'';
   return `<div class="note"><span class="st ${esc(st)}">${esc(label(st))}</span> <strong>${esc(q.title||'Recording')}</strong> <span class="sub">${esc(q.link||'')}</span>${note}
   <div class="two"><div class="opt"><h3>Get the clips · about 5–10 min</h3><ol>
-    <li><a class="btn y lk" href="${esc(dl)}" target="_blank" rel="noopener">Download the recording</a><div class="sub">Opens Google Drive. For big files choose “Download anyway”.</div></li>
+    <li><button class="btn y" data-fetch="${esc(q.key)}">Read this link directly</button><div class="sub">${did?'Signs in to Google and reads the recording from Drive. Needs the one-time Google setup in Settings.':'Works when the site that hosts the video allows other sites to read it.'}</div></li>
+    <li><a class="btn ghost lk" href="${esc(dl)}" target="_blank" rel="noopener">Or download the recording</a><div class="sub">Opens Google Drive. For big files choose “Download anyway”.</div></li>
     <li><button class="btn" data-pick="${esc(q.key)}">Add the downloaded file</button><div class="sub">Runs in this tab. Keep it open until the clips appear.</div></li></ol></div>
   <div class="opt"><h3>Changed your mind?</h3><p class="sub">Remove this recording from your list.</p><p style="margin-top:12px"><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div></div></div>`}
 function renderRes(){
@@ -404,8 +413,8 @@ setInterval(()=>{const q=docOf(shown);if(q&&(jobs[q.key]||statusOf(q)==='Process
 
 /* ---------- player, download, feedback ---------- */
 function open(id){const c=byId[id];if(!c)return;cur=c;const v=$('#vid');v.src=c.src;if(c.thumbSrc)v.poster=c.thumbSrc;v.play().catch(()=>{});
-  $('#pt').textContent=c.title;$('#ptags').innerHTML=(c.cats||[]).map(x=>`<span>${esc(x)}</span>`).join('');
-  $('#pdl').innerHTML=[['Recording',c.rec.title||c.rec.fileName],['Moment',`${c.start}–${c.end} (${c.len}s)`],['On stage',c.stage],['What happens',c.what],['Hook',c.hook],['Ad angle',c.angle],['Strength',`${c.strength} of 5`],['Editing notes',c.notes]].filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('#pt').textContent=c.title;$('#ptags').innerHTML=(c.cats||[]).map(x=>`<span>${esc(x)}</span>`).join('')+(c.newFormat?`<span>New format idea: ${esc(c.newFormat)}</span>`:'');
+  $('#pdl').innerHTML=[['Recording',c.rec.title||c.rec.fileName],['Moment',`${c.start}–${c.end} (${c.len}s)`],['On stage',c.stage],['What happens',c.what],['Hook',c.hook],['Ad angle',c.angle],['Strength',`${c.strength} of 5`],['Editing notes',c.notes],['What is said (Claude)',c.gist],['Words heard (automatic, rough)',c.said],['Listen for',(c.flags||[]).join('; ')],['New format idea',c.newFormat]].filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   const a=$('#psrc');a.style.display=c.at?'inline-flex':'none';a.href=c.at||'#';
   const mine=(fb[c.id]||[]).find(x=>x.by===uid);$('#pnote').value=mine?mine.note||'':'';
   for(const b of document.querySelectorAll('#pfb button'))b.className='btn '+(mine&&mine.verdict===b.dataset.v?'':'ghost');
@@ -422,11 +431,11 @@ async function vote(v){if(!db||!uid||!cur)return;try{await db.collection('feedba
 
 /* ---------- link queue ---------- */
 $('#form').addEventListener('submit',async e=>{e.preventDefault();const link=$('#link').value.trim(),f=fid(link);
-  if(!f||!/^https:\/\/(drive|docs)\.google\.com\//.test(link)){$('#msg').textContent='That doesn’t look like a Google Drive file link.';return}
+  const isDrive=/^https:\/\/(drive|docs)\.google\.com\//.test(link);if(!/^https:\/\/\S+$/.test(link)||(isDrive&&!f)){$('#msg').textContent='Paste the full link to the recording. It starts with https://';return}
   if(!db||!uid){$('#msg').textContent='Could not add the link in this browser.';return}
-  $('#link').value='';const key=f+'__'+uid;
+  $('#link').value='';const key=(isDrive?f:'u'+[...link].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36))+'__'+uid;
   if(docOf(key)){$('#msg').textContent='Already in your recordings.';show(key);return}
-  try{await db.collection('requests').doc(key).set({key,kind:'link',link,fileId:f,status:'Queued',by:uid,at:new Date().toISOString()});$('#msg').textContent='Link added. Download the recording, then add the file below.';show(key)}
+  try{await db.collection('requests').doc(key).set({key,kind:'link',link,fileId:isDrive?f:'',status:'Queued',by:uid,at:new Date().toISOString()});$('#msg').textContent='Link added. Choose below how to get the recording.';show(key)}
   catch(err){$('#msg').textContent='Could not add the link.'}});
 
 /* ---------- in-browser pipeline for a downloaded video ---------- */
@@ -437,6 +446,8 @@ async function chatStrip(ts){const W=Math.min(720,Math.max(480,wv.videoWidth||54
   const cw=Math.round(W*.8),ch=Math.round(cv[0].height*.31),o=document.createElement('canvas');o.width=cw;o.height=ch*cv.length;const x=o.getContext('2d');
   cv.forEach((c,i)=>{x.drawImage(c,0,Math.round(c.height*.6),cw,ch,0,i*ch,cw,ch);x.fillStyle='#000';x.fillRect(0,i*ch,58,22);x.fillStyle='#ff0';x.font='bold 16px sans-serif';x.fillText(fmt(ts[i]),5,i*ch+17)});
   return toBlob(o,.8)}
+async function pcm(file,a,L){const f=await ff(),p=await mount(file);await f.exec(['-ss',String(a.toFixed(2)),'-t',String(L.toFixed(2)),'-i',p,'-vn','-ac','1','-ar','16000','-f','s16le','/w.raw']);
+  const raw=await f.readFile('/w.raw');await f.deleteFile('/w.raw');const s=new Int16Array(raw.buffer,raw.byteOffset,raw.byteLength>>1),o=new Float32Array(s.length);for(let i=0;i<s.length;i++)o[i]=s[i]/32768;return o}
 async function frameCanvas(t,w){await seek(t);const h=Math.round(w*wv.videoHeight/wv.videoWidth);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(wv,0,0,w,h);return c}
 function labelOn(ctx,x,y,text,size){ctx.font=`700 ${size}px Figtree,Arial`;const w=ctx.measureText(text).width+8;ctx.fillStyle='#000';ctx.fillRect(x,y,w,size+6);ctx.fillStyle='#ffde00';ctx.fillText(text,x+4,y+size+1)}
 const toBlob=(c,q=.72)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
@@ -575,6 +586,10 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
       save({summary:soundProfile(per).replace(/^Sound profile[^:]*:\s*/,'Sound: ').replace(/ \(from a sound classifier[^)]*\)/,'')+' Picked by sound only: watch each clip and check the brand rules before using it.'});
       stage(3,'Choosing the cuts…',50)}
     j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});
+    if(window.frndX){stage(3,'Reading the words in each clip…',clips.length*16+45);
+      const wr=await window.frndX.words({clips,held,dur,audio:(a,L)=>pcm(file,a,L),note:m=>{j.note=m;rerender()},chk,sample,rules:rules+feedbackText(),cats:CATS});chk();clips=wr.clips;held=wr.held;
+      j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});
+      if(!clips.length)throw new Error('Every moment was held back by the brand check on the words. Nothing to cut from this recording.')}
     stage(4,'Checking for pop-ups and cutting the clips…',Math.round(30+clips.length*14));
     const f=await ff(),p=await mount(file);let n=0;const shortOf=new Set(clips.filter(c=>c.e-c.s>=25&&(+c.strength||0)>=4).slice(0,2));
     for(const c of clips){chk();n++;j.note=`Cutting clip ${n} of ${clips.length}…`;rerender();
@@ -584,7 +599,7 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
       await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(L.toFixed(2)),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',out]);
       const data=await f.readFile(out);await f.deleteFile(out);const blob=new Blob([data],{type:'video/mp4'});
       const th=await toBlob(await frameCanvas(c.s+1.5,200),.75);
-      j.clips.push({id:key.split('__')[0]+'-'+n,start:fmt(c.s),end:fmt(c.e),len:Math.round(L),cats:c.cats.length?c.cats:['Others'],title:String(c.title||'Clip'),what:String(c.what||''),hook:String(c.hook||''),angle:String(c.angle||''),strength:c.strength,stage:String(c.stage||''),notes:String(c.notes||''),local:URL.createObjectURL(blob),thumbLocal:URL.createObjectURL(th),_blob:blob,_thumb:th,_s:c.s,_L:L});
+      j.clips.push({id:key.split('__')[0]+'-'+n,start:fmt(c.s),end:fmt(c.e),len:Math.round(L),cats:c.cats.length?c.cats:['Others'],title:String(c.title||'Clip'),what:String(c.what||''),hook:String(c.hook||''),angle:String(c.angle||''),strength:c.strength,stage:String(c.stage||''),notes:String(c.notes||''),said:c.said||'',gist:c.gist||'',flags:c.flags||[],newFormat:c.newFormat||'',local:URL.createObjectURL(blob),thumbLocal:URL.createObjectURL(th),_blob:blob,_thumb:th,_s:c.s,_L:L});
       if(shortOf.has(c)&&L>=25){const SL=14;let clean=true;if(badS)for(let t=Math.floor(c.s);t<c.s+SL;t++)if(badS.has(t))clean=false;
         if(clean){const o2=`/c${n}s.mp4`;await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(SL),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',o2]);
           const d2=await f.readFile(o2);await f.deleteFile(o2);const b2=new Blob([d2],{type:'video/mp4'});
@@ -618,14 +633,18 @@ function stop(key){const j=jobs[key];if(!j||j.stage>=6||j.failed)return;
   if(!others&&ffmpeg){try{ffmpeg.terminate()}catch(e){}ffmpeg=null;mounted=null}
   (async()=>{try{await j.pending();if(j.ref)await j.ref.delete()}catch(e){}})();
   delete jobs[key];reqs=reqs.filter(x=>x.key!==key);if(shown===key)shown=reqs[0]?reqs[0].key:null;$('#msg').textContent='';toast('Cancelled. Nothing was saved.');rerender()}
-function modeLine(){const has=!!(window.frndSample&&window.frndSample());$('#mode').textContent=has?'Moments are picked by Claude with the FRND brand rules. Claude reads the screen and the chat but cannot hear the words, so every clip still needs your brand check.':'Moments are picked by sound only, so every clip needs your brand check before download. Add a Claude key in Settings to let Claude pre-check the screen and chat.'}
+function modeLine(){const has=!!(window.frndSample&&window.frndSample());$('#mode').textContent=(has?'Claude picks the moments, reads the chat and checks the words of each clip against the FRND brand rules.':'Moments are picked by sound. The words of each clip are read and screened here; political references are held back. Add a Claude key in Settings for the full Claude check.')+' Every clip still needs your own brand check before download.'}
 {const S=window.frndSettings,so=$('#sov');
-  const openS=()=>{$('#skey').value=S.ls.get('frnd_claude_key');$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;so.classList.add('on');$('#skey').focus()},closeS=()=>so.classList.remove('on');
+  const openS=()=>{$('#skey').value=S.ls.get('frnd_claude_key');$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;$('#sgid').value=S.ls.get('frnd_google_client');so.classList.add('on');$('#skey').focus()},closeS=()=>so.classList.remove('on');
   $('#setb').addEventListener('click',openS);$('#sx').addEventListener('click',closeS);so.addEventListener('click',e=>{if(e.target===so)closeS()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&so.classList.contains('on'))closeS()});
-  $('#ssave').addEventListener('click',()=>{S.ls.set('frnd_claude_key',$('#skey').value.trim());const m=$('#smodel').value.trim();S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');modeLine();closeS();toast('Saved in this browser.')});
+  $('#ssave').addEventListener('click',()=>{S.ls.set('frnd_claude_key',$('#skey').value.trim());const m=$('#smodel').value.trim();S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');const g=$('#sgid').value.trim();S.ls.set('frnd_google_client',g);if(g&&window.frndX)window.frndX.loadGoogle().catch(()=>{});modeLine();closeS();toast('Saved in this browser.')});
   $('#sclear').addEventListener('click',()=>{S.ls.set('frnd_claude_key','');$('#skey').value='';modeLine();toast('Key removed from this browser.')});
+  const lg=$('#lang');lg.value=S.ls.get('frnd_lang')||'hi';if(!lg.value)lg.value='hi';lg.addEventListener('change',()=>{S.ls.set('frnd_lang',lg.value);modeLine()});
   modeLine()}
+async function fetchLink(key,btn){const q=docOf(key);if(!q||!window.frndX||btn.disabled)return;const old=btn.textContent;btn.disabled=true;btn.textContent='Opening the link…';
+  try{const file=await window.frndX.getFile(q.link,(got,total)=>{btn.textContent=total?`Reading the recording… ${Math.round(100*got/total)}%`:`Reading the recording… ${Math.round(got/1048576)} MB`});btn.textContent=old;btn.disabled=false;runUpload(file,q)}
+  catch(e){btn.textContent=old;btn.disabled=false;const m=(e&&e.message)||'Could not read this link.';$('#msg').textContent=m;toast(m)}}
 let pickKey=null;
 $('#file2').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';const q=docOf(pickKey);pickKey=null;if(f)runUpload(f,q&&q.link?q:null)});
 const dropEl=$('#drop');
@@ -637,6 +656,7 @@ window.addEventListener('beforeunload',e=>{if(Object.values(jobs).some(j=>j.stag
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.pick){pickKey=t.dataset.pick;$('#file2').click();return}
+  if(t.dataset.fetch){fetchLink(t.dataset.fetch,t);return}
   if(t.dataset.stop){stop(t.dataset.stop);return}
   if(t.dataset.cancel){cancel(t.dataset.cancel,t);return}
   if(reviewAct(t))return;

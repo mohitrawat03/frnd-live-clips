@@ -7,3 +7,10 @@ A browser tool for the FRND ad team: add a FRND Live screen recording and get 30
 - Clips stay in the tab: download the ones you need before closing it.
 
 Built from the FRND Live ad clips board on Claude. Do not edit `index.html` by hand; it is generated.
+
+## Open models used to read the words
+
+- Hindi / Hinglish: [Whisper-Hindi2Hinglish-Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift) by Oriserve, Apache-2.0 (ONNX build: Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX), loaded from Hugging Face.
+- Tamil, Telugu, Kannada, Malayalam: [IndicConformer](https://huggingface.co/ai4bharat) by AI4Bharat, MIT (ONNX export by OpenVoiceOS). The files under `stt/<language>/` are that export with 8-bit MatMul weights, split into parts under 100 MB.
+- English: [Whisper base](https://huggingface.co/onnx-community/whisper-base) by OpenAI, MIT.
+- Sound types: YAMNet through MediaPipe (Apache-2.0). Video cutting: ffmpeg.wasm.

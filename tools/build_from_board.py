@@ -193,6 +193,79 @@ rep('<details class="box guide" id="guide"><summary>How clips are picked: brand 
     '<li>Any political comment or any comment about men or women as a group means the clip is rejected. Relationship advice and friendly talk are fine.</li>'
     '<li>Rejected clips are removed from the list.</li></ul>')
 
+# ---------- words check, languages and links (site only; the code is in site_extras/extras.js) ----------
+rep('<script src="ff/ffmpeg.js"></script>\n<script>', '<script type="module" src="extras.js"></script>\n<script src="ff/ffmpeg.js"></script>\n<script>')
+rep('<p class="lab">Paste a Drive link <span>· then download the recording and add the file</span></p>',
+    '<p class="lab">Paste a Drive link or a video link <span>· read it directly, or download it and add the file</span></p>')
+rep('placeholder="https://drive.google.com/file/d/…" aria-label="Drive link of the recording"',
+    'placeholder="https://drive.google.com/file/d/… or another video link" aria-label="Link of the recording"')
+rep('<p class="set"><span id="mode"></span><button class="btn ghost" type="button" id="setb">Settings</button></p>',
+    '<p class="set"><label class="lg" for="lang">Language spoken in the live</label><select id="lang">'
+    '<option value="hi">Hindi / Hinglish</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="kn">Kannada</option>'
+    '<option value="ml">Malayalam</option><option value="en">English</option><option value="none">Other (words are not read)</option></select>'
+    '<button class="btn ghost" type="button" id="setb">Settings</button></p>\n  <p class="set" style="margin-top:8px!important"><span id="mode"></span></p>')
+rep(".set .btn{min-height:44px;padding:0 16px}",
+    ".set .btn{min-height:44px;padding:0 16px}\n"
+    ".set .lg{font-weight:700;color:#fff}.set select{min-height:44px;border-radius:10px;border:2px solid #ffffff40;background:#ffffff14;color:#fff;padding:0 10px;font-size:15px}.set select option{color:#1b1030}\n"
+    ".flg{color:light-dark(#b3261e,#ff9d94);font-size:13px;font-weight:600;margin-top:4px}")
+rep('<label for="smodel">Claude model</label><input id="smodel" type="text" autocomplete="off" spellcheck="false">',
+    '<label for="smodel">Claude model</label><input id="smodel" type="text" autocomplete="off" spellcheck="false">\n'
+    '  <label for="sgid">Google client ID, to read Drive links directly</label><input id="sgid" type="text" autocomplete="off" spellcheck="false" placeholder="1234567890-abc….apps.googleusercontent.com">\n'
+    '  <p class="sub">Optional. Without it, a Drive recording is downloaded first and then added as a file.</p>')
+# read the words of every chosen clip, screen them, and (with a key) let Claude check them
+rep("title:c.title}));save({moments:j.moments,held});",
+    "title:c.title}));save({moments:j.moments,held});\n"
+    "    if(window.frndX){stage(3,'Reading the words in each clip…',clips.length*16+45);\n"
+    "      const wr=await window.frndX.words({clips,held,dur,audio:(a,L)=>pcm(file,a,L),note:m=>{j.note=m;rerender()},chk,sample,rules:rules+feedbackText(),cats:CATS});chk();clips=wr.clips;held=wr.held;\n"
+    "      j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});\n"
+    "      if(!clips.length)throw new Error('Every moment was held back by the brand check on the words. Nothing to cut from this recording.')}")
+rep("async function frameCanvas(t,w){",
+    "async function pcm(file,a,L){const f=await ff(),p=await mount(file);await f.exec(['-ss',String(a.toFixed(2)),'-t',String(L.toFixed(2)),'-i',p,'-vn','-ac','1','-ar','16000','-f','s16le','/w.raw']);\n"
+    "  const raw=await f.readFile('/w.raw');await f.deleteFile('/w.raw');const s=new Int16Array(raw.buffer,raw.byteOffset,raw.byteLength>>1),o=new Float32Array(s.length);for(let i=0;i<s.length;i++)o[i]=s[i]/32768;return o}\n"
+    "async function frameCanvas(t,w){")
+rep("notes:String(c.notes||''),local:URL.createObjectURL(blob)",
+    "notes:String(c.notes||''),said:c.said||'',gist:c.gist||'',flags:c.flags||[],newFormat:c.newFormat||'',local:URL.createObjectURL(blob)")
+rep("['Editing notes',c.notes]]",
+    "['Editing notes',c.notes],['What is said (Claude)',c.gist],['Words heard (automatic, rough)',c.said],['Listen for',(c.flags||[]).join('; ')],['New format idea',c.newFormat]]")
+rep("$('#ptags').innerHTML=(c.cats||[]).map(x=>`<span>${esc(x)}</span>`).join('');\n",
+    "$('#ptags').innerHTML=(c.cats||[]).map(x=>`<span>${esc(x)}</span>`).join('')+(c.newFormat?`<span>New format idea: ${esc(c.newFormat)}</span>`:'');\n")
+rep('<div class="fb" data-fb="${esc(c.id)}">',
+    '${(c.flags||[]).length?`<div class="flg">Listen for: ${esc(c.flags.join(\'; \'))}</div>`:\'\'}<div class="fb" data-fb="${esc(c.id)}">')
+rep("box.innerHTML=`<h3>Brand check before download</h3>",
+    "box.innerHTML=`<h3>Brand check before download</h3>${(cur.flags||[]).length?`<p class=\"flg\">The words check heard things to listen for: ${esc(cur.flags.join('; '))}</p>`:''}")
+# links: any https link; read it directly when possible
+rep("if(!f||!/^https:\\/\\/(drive|docs)\\.google\\.com\\//.test(link)){$('#msg').textContent='That doesn’t look like a Google Drive file link.';return}",
+    "const isDrive=/^https:\\/\\/(drive|docs)\\.google\\.com\\//.test(link);if(!/^https:\\/\\/\\S+$/.test(link)||(isDrive&&!f)){$('#msg').textContent='Paste the full link to the recording. It starts with https://';return}")
+rep("$('#link').value='';const key=f+'__'+uid;",
+    "$('#link').value='';const key=(isDrive?f:'u'+[...link].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36))+'__'+uid;")
+rep("{key,kind:'link',link,fileId:f,status:'Queued',", "{key,kind:'link',link,fileId:isDrive?f:'',status:'Queued',")
+rep("$('#msg').textContent='Link added. Download the recording, then add the file below.';",
+    "$('#msg').textContent='Link added. Choose below how to get the recording.';")
+rep("function selfServe(q,st){const dl='https://drive.google.com/uc?export=download&id='+encodeURIComponent(q.fileId||fid(q.link)||'');",
+    "function selfServe(q,st){const did=q.fileId||(/^https:\\/\\/(drive|docs)\\.google\\.com\\//.test(q.link)?fid(q.link):''),dl=did?'https://drive.google.com/uc?export=download&id='+encodeURIComponent(did):q.link;")
+rep('<li><a class="btn y lk" href="${esc(dl)}" target="_blank" rel="noopener">Download the recording</a>',
+    '<li><button class="btn y" data-fetch="${esc(q.key)}">Read this link directly</button><div class="sub">${did?\'Signs in to Google and reads the recording from Drive. Needs the one-time Google setup in Settings.\':\'Works when the site that hosts the video allows other sites to read it.\'}</div></li>\n'
+    '    <li><a class="btn ghost lk" href="${esc(dl)}" target="_blank" rel="noopener">Or download the recording</a>')
+rep("let pickKey=null;",
+    "async function fetchLink(key,btn){const q=docOf(key);if(!q||!window.frndX||btn.disabled)return;const old=btn.textContent;btn.disabled=true;btn.textContent='Opening the link…';\n"
+    "  try{const file=await window.frndX.getFile(q.link,(got,total)=>{btn.textContent=total?`Reading the recording… ${Math.round(100*got/total)}%`:`Reading the recording… ${Math.round(got/1048576)} MB`});btn.textContent=old;btn.disabled=false;runUpload(file,q)}\n"
+    "  catch(e){btn.textContent=old;btn.disabled=false;const m=(e&&e.message)||'Could not read this link.';$('#msg').textContent=m;toast(m)}}\n"
+    "let pickKey=null;", )
+rep("if(t.dataset.stop){stop(t.dataset.stop);return}", "if(t.dataset.fetch){fetchLink(t.dataset.fetch,t);return}\n  if(t.dataset.stop){stop(t.dataset.stop);return}")
+# settings: language and Google client ID
+rep("$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;", "$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;$('#sgid').value=S.ls.get('frnd_google_client');")
+rep("S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');", "S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');const g=$('#sgid').value.trim();S.ls.set('frnd_google_client',g);if(g&&window.frndX)window.frndX.loadGoogle().catch(()=>{});")
+rep("  modeLine()}\nasync function fetchLink", "  const lg=$('#lang');lg.value=S.ls.get('frnd_lang')||'hi';if(!lg.value)lg.value='hi';lg.addEventListener('change',()=>{S.ls.set('frnd_lang',lg.value);modeLine()});\n  modeLine()}\nasync function fetchLink")
+rep("has?'Moments are picked by Claude with the FRND brand rules. Claude reads the screen and the chat but cannot hear the words, so every clip still needs your brand check.':'Moments are picked by sound only, so every clip needs your brand check before download. Add a Claude key in Settings to let Claude pre-check the screen and chat.'",
+    "(has?'Claude picks the moments, reads the chat and checks the words of each clip against the FRND brand rules.':'Moments are picked by sound. The words of each clip are read and screened here; political references are held back. Add a Claude key in Settings for the full Claude check.')+' Every clip still needs your own brand check before download.'")
+rep('<li>Rejected clips are removed from the list.</li></ul>',
+    '<li>Rejected clips are removed from the list.</li></ul>\n'
+    '    <h3>Words check</h3>\n'
+    '    <ul><li>The words spoken in each clip are read automatically in Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam or English. Choose the language at the top before adding a recording.</li>'
+    '<li>A clip in which a political party, politician, election or politics is heard is held back automatically.</li>'
+    '<li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li>'
+    '<li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li>'
+    '<li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, and Whisper by OpenAI.</li></ul>')
 # ---------- write the site ----------
 if os.path.isdir(OUT):
     for name in os.listdir(OUT):
@@ -206,6 +279,10 @@ for d in ("ff", "mp"):
     shutil.copytree(os.path.join(SRC, d), os.path.join(OUT, d))
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(t)
 open(os.path.join(OUT, ".nojekyll"), "w").write("")
+EXTRAS = "/home/claude/site_extras"
+shutil.copy(os.path.join(EXTRAS, "extras.js"), os.path.join(OUT, "extras.js"))
+os.makedirs(os.path.join(OUT, "stt"), exist_ok=True)
+shutil.copy(os.path.join(EXTRAS, "stt", "nemo80.bin"), os.path.join(OUT, "stt", "nemo80.bin"))
 open(os.path.join(OUT, "README.md"), "w", encoding="utf-8").write(
     "# FRND Live ad clips\n\n"
     "A browser tool for the FRND ad team: add a FRND Live screen recording and get 30-40 second ad clips by category.\n\n"
@@ -213,5 +290,10 @@ open(os.path.join(OUT, "README.md"), "w", encoding="utf-8").write(
     "- With a Claude API key (Settings), Claude picks moments that follow the FRND brand rules. "
     "Without one, moments are picked by sound only.\n"
     "- Clips stay in the tab: download the ones you need before closing it.\n\n"
-    "Built from the FRND Live ad clips board on Claude. Do not edit `index.html` by hand; it is generated.\n")
+    "Built from the FRND Live ad clips board on Claude. Do not edit `index.html` by hand; it is generated.\n\n"
+    "## Open models used to read the words\n\n"
+    "- Hindi / Hinglish: [Whisper-Hindi2Hinglish-Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift) by Oriserve, Apache-2.0 (ONNX build: Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX), loaded from Hugging Face.\n"
+    "- Tamil, Telugu, Kannada, Malayalam: [IndicConformer](https://huggingface.co/ai4bharat) by AI4Bharat, MIT (ONNX export by OpenVoiceOS). The files under `stt/<language>/` are that export with 8-bit MatMul weights, split into parts under 100 MB.\n"
+    "- English: [Whisper base](https://huggingface.co/onnx-community/whisper-base) by OpenAI, MIT.\n"
+    "- Sound types: YAMNet through MediaPipe (Apache-2.0). Video cutting: ffmpeg.wasm.\n")
 print("built", OUT)
