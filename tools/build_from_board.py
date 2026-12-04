@@ -37,7 +37,7 @@ rep("#work{position:fixed;left:-9999px;top:0;width:320px}",
 
 # ---------- visible text ----------
 rep("<p>Give a FRND live recording. Claude finds the ad-worthy moments and cuts 30–40 s clips by category.</p>",
-    "<p>Give a FRND live recording. It finds the ad-worthy moments and cuts 30–40 s clips by category, right in this browser tab. The video never leaves your computer.</p>")
+    "<p>Give a FRND live recording. It finds the ad-worthy moments and cuts 30–40 s clips by category, right in this browser tab. The video never leaves your computer. Every clip must pass the brand check before it can be downloaded.</p>")
 rep('<p class="lab">Paste a Drive link <span>· then get clips in this tab, or leave it in the queue</span></p>',
     '<p class="lab">Paste a Drive link <span>· then download the recording and add the file</span></p>')
 rep('<div class="msg" id="msg" role="status"></div>',
@@ -96,6 +96,7 @@ SHIM = r"""<script>
     if(name==='sample')return window.frndSample();
     throw new Error('not available on this site')}};
   window.frndSettings={ls,DEFAULT_MODEL};
+  window.FRND_STRICT_REVIEW=true; /* no clip can be downloaded before a person has done the brand check */
 })();
 </script>
 <script src="ff/ffmpeg.js"></script>"""
@@ -172,7 +173,7 @@ rep("stage(5,'Saving clips so your team can open them…',Math.round(j.clips.len
 
 # settings + mode line (inside the page's script block, before the start-up code)
 rep("let pickKey=null;",
-    r"""function modeLine(){const has=!!(window.frndSample&&window.frndSample());$('#mode').textContent=has?'Moments are picked by Claude, with the FRND brand rules.':'Moments are picked by sound only. Add a Claude key in Settings for brand-rule checks.'}
+    r"""function modeLine(){const has=!!(window.frndSample&&window.frndSample());$('#mode').textContent=has?'Moments are picked by Claude with the FRND brand rules. Claude reads the screen and the chat but cannot hear the words, so every clip still needs your brand check.':'Moments are picked by sound only, so every clip needs your brand check before download. Add a Claude key in Settings to let Claude pre-check the screen and chat.'}
 {const S=window.frndSettings,so=$('#sov');
   const openS=()=>{$('#skey').value=S.ls.get('frnd_claude_key');$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;so.classList.add('on');$('#skey').focus()},closeS=()=>so.classList.remove('on');
   $('#setb').addEventListener('click',openS);$('#sx').addEventListener('click',closeS);so.addEventListener('click',e=>{if(e.target===so)closeS()});
@@ -184,6 +185,13 @@ let pickKey=null;""")
 
 rep("Queued:'In queue'", "Queued:'Added'")
 rep("j.stage=6;j.note='';rerender();", "j.stage=6;j.note='';$('#msg').textContent='';rerender();")
+
+rep('<details class="box guide" id="guide"><summary>How clips are picked: brand rules, categories and sound guide</summary><div class="gi">',
+    '<details class="box guide" id="guide"><summary>How clips are picked: brand rules, categories and sound guide</summary><div class="gi">\n'
+    '    <h3>Strict check on this site</h3>\n'
+    '    <ul><li>No clip can be downloaded until someone has watched it to the end with sound and ticked every brand rule.</li>'
+    '<li>Any political comment or any comment about men or women as a group means the clip is rejected. Relationship advice and friendly talk are fine.</li>'
+    '<li>Rejected clips are removed from the list.</li></ul>')
 
 # ---------- write the site ----------
 if os.path.isdir(OUT):
