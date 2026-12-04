@@ -125,49 +125,7 @@ rep("<h3>Get the clips now · about 5–10 min</h3>", "<h3>Get the clips · abou
 rep("<div>${esc(q.summary||'')}</div>${saving}</div>",
     "<div>${esc(q.summary||'')}</div>${saving}${st==='Done'?'<div class=\"warn\">These clips are only in this tab. Download the ones you need before you close or reload it.</div>':''}</div>")
 
-# moment picking: Claude when a key is saved, otherwise by sound
-rep("if(!sample){$('#msg').textContent='This needs the page opened on claude.ai, signed in, so Claude can look at the video.';return}",
-    "sample=window.frndSample?window.frndSample():sample;")
-rep("const lim=await sample.limits().catch(()=>null);",
-    "let clips,held=[];\n    if(sample){const lim=await sample.limits().catch(()=>null);")
-rep("chk();let clips=p2.flatMap(", "chk();clips=p2.flatMap(")
-rep("const held=p2.flatMap(", "held=p2.flatMap(")
-rep("if(!clips.length)throw new Error('No clip passed the brand rules in this recording.');",
-    "if(!clips.length)throw new Error('No clip passed the brand rules in this recording.');\n"
-    "    }else{if(!per||!per.heard)throw new Error('Could not listen to the sound of this video, so no moments were found. Add a Claude key in Settings to pick with Claude.');\n"
-    "      stage(2,'Finding moments by sound (laughter, singing, lively talk)…',70);\n"
-    "      clips=soundPicks(per,dur);if(!clips.length)throw new Error('No lively moments were heard in this recording.');\n"
-    "      save({summary:soundProfile(per).replace(/^Sound profile[^:]*:\\s*/,'Sound: ').replace(/ \\(from a sound classifier[^)]*\\)/,'')+' Picked by sound only: watch each clip and check the brand rules before using it.'});\n"
-    "      stage(3,'Choosing the cuts…',50)}")
-rep("function feedbackText(){",
-    r"""/* no Claude key: pick windows by sound alone, following the sound guide */
-function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)return[];
-  const dbs=all.map(x=>x.db).sort((a,b)=>a-b),med=dbs[Math.floor(dbs.length/2)];
-  const sc=t=>{const x=sec[t];if(!x)return 0;return(isLaugh(x)?6:0)+(isClap(x)?4:0)+(isSong(x)?1.5:0)+(isTalk(x)?.5:0)+Math.max(-2,Math.min(3,(x.db-med)/5))-(x.db<-45?3:0)};
-  const end=Math.min(sec.length,Math.floor(dur)),L=Math.min(36,end),first=end>120?20:0,cand=[];let s=0;
-  for(let t=first;t<first+L;t++)s+=sc(t);
-  for(let a=first;a+L<=end;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);if(s>0)cand.push({a,s})}
-  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=L+6))picks.push(c)}
-  const out=picks.map(p=>{let a=p.a;const win=()=>sec.slice(a,a+L).filter(Boolean);let w=win();
-    const songy=w.filter(isSong).length/w.length>=.4,la0=w.findIndex(isLaugh),so0=w.findIndex((x,k)=>isSong(x)&&w[k+1]&&isSong(w[k+1])&&w[k+2]&&isSong(w[k+2]));
-    /* hook first: start on the sung line, or so the laugh lands about 6 s in; never open on silence */
-    if(songy&&so0>2)a+=so0-1;else if(!songy&&w.filter(isLaugh).length>=2&&la0>7)a+=la0-6;
-    a=Math.max(0,Math.min(a,end-L));
-    for(let k=0;k<5&&a<end-L&&sec[a]&&sec[a+1]&&(sec[a].db+sec[a+1].db)/2<-35;k++)a++;
-    w=win();const pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,cl=w.filter(isClap).length;
-    const mean=w.reduce((q,x)=>q+x.db,0)/w.length,sd=Math.sqrt(w.reduce((q,x)=>q+(x.db-mean)**2,0)/w.length);
-    const song=pc(isSong)>=.4,laugh=!song&&la>=2,firm=!song&&!laugh&&pc(isTalk)>=.75&&mean>=med+4,flat=!song&&sd<3;
-    let name,cats,title,tip,strength;
-    if(song){name='singing';cats=['Music'];title='Singing';strength=4;tip='A film song? Add Movies. A guest singing? Add Anyone can go live on FRND Live. Check music rights.'}
-    else if(laugh){name='laugh moment';cats=['Humor','Reaction Videos'];title='Laugh moment';strength=4;tip='Check what the laugh is about: no looks compliments or "add me" requests.'}
-    else if(firm){name='advice or opinion talk (one loud, steady voice)';cats=['Others'];title='Lively talk';strength=3;tip='Friendly advice about friendship, trust, family or a breakup goes under Relationship. Never use dating or gender talk.'}
-    else{name='chit-chat';cats=['Others'];title='Chit-chat';strength=2;tip='Use only if there is a clear story or topic.'}
-    if(cl)strength=Math.min(5,strength+1);if(flat)strength=Math.max(1,strength-1);
-    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',bySound:true,st:{song:pc(isSong),talk:pc(isTalk),laughS:la,clapS:cl,firm,flat},
-      what:`Sound: ${name}${cl?', with clapping or cheering':''}. ${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}.`,
-      notes:`${flat?'Host low energy. ':''}${tip} Picked by sound only, without Claude: watch it and check the brand rules before using.`}});
-  return out.sort((x,y)=>y.strength-x.strength)}
-function feedbackText(){""")
+# moment picking (Claude, or sound when there is no key or Claude fails) now lives in the shared page code
 rep("stage(5,'Saving clips so your team can open them…',Math.round(j.clips.length*10));",
     "stage(5,'Finishing…',5);")
 
@@ -201,8 +159,8 @@ rep('placeholder="https://drive.google.com/file/d/…" aria-label="Drive link of
     'placeholder="https://drive.google.com/file/d/… or another video link" aria-label="Link of the recording"')
 rep('<p class="set"><span id="mode"></span><button class="btn ghost" type="button" id="setb">Settings</button></p>',
     '<p class="set"><label class="lg" for="lang">Language spoken in the live</label><select id="lang">'
-    '<option value="hi">Hindi / Hinglish</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="kn">Kannada</option>'
-    '<option value="ml">Malayalam</option><option value="en">English</option><option value="none">Other (words are not read)</option></select>'
+    '<option value="auto">Detect automatically</option><option value="hi">Hindi / Hinglish</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="kn">Kannada</option>'
+    '<option value="ml">Malayalam</option><option value="en">English</option><option value="none">Do not read the words</option></select>'
     '<button class="btn ghost" type="button" id="setb">Settings</button></p>\n  <p class="set" style="margin-top:8px!important"><span id="mode"></span></p>')
 rep(".set .btn{min-height:44px;padding:0 16px}",
     ".set .btn{min-height:44px;padding:0 16px}\n"
@@ -215,10 +173,10 @@ rep('<label for="smodel">Claude model</label><input id="smodel" type="text" auto
 # read the words of every chosen clip, screen them, and (with a key) let Claude check them
 rep("title:c.title}));save({moments:j.moments,held});",
     "title:c.title}));save({moments:j.moments,held});\n"
-    "    if(window.frndX){stage(3,'Reading the words in each clip…',clips.length*16+45);\n"
+    "    if(window.frndX&&clips.length){stage(3,'Reading the words in each clip…',clips.length*16+45);\n"
     "      const wr=await window.frndX.words({clips,held,dur,audio:(a,L)=>pcm(file,a,L),note:m=>{j.note=m;rerender()},chk,sample,rules:rules+feedbackText(),cats:CATS});chk();clips=wr.clips;held=wr.held;\n"
     "      j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});\n"
-    "      if(!clips.length)throw new Error('Every moment was held back by the brand check on the words. Nothing to cut from this recording.')}\n"
+    "      if(wr.lang)save({summary:((j.doc.summary||'')+' Language heard: '+wr.lang+'.').trim()})}\n"
     "    if(window.frndX&&window.frndX.categorize&&clips.some(c=>c.bySound)){j.note='Fitting each clip into the FRND formats…';rerender();\n"
     "      for(const c of clips){if(!c.bySound)continue;chk();c.onStage=await onStage(c.s,c.e);window.frndX.categorize(c)}\n"
     "      clips.sort((a,b)=>b.strength-a.strength);j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments})}")
@@ -264,18 +222,18 @@ rep("if(t.dataset.stop){stop(t.dataset.stop);return}", "if(t.dataset.fetch){fetc
 # settings: language and Google client ID
 rep("$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;", "$('#smodel').value=S.ls.get('frnd_claude_model')||S.DEFAULT_MODEL;$('#sgid').value=S.ls.get('frnd_google_client');")
 rep("S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');", "S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');const g=$('#sgid').value.trim();S.ls.set('frnd_google_client',g);if(g&&window.frndX)window.frndX.loadGoogle().catch(()=>{});")
-rep("  modeLine()}\nasync function fetchLink", "  const lg=$('#lang');lg.value=S.ls.get('frnd_lang')||'hi';if(!lg.value)lg.value='hi';lg.addEventListener('change',()=>{S.ls.set('frnd_lang',lg.value);modeLine()});\n  modeLine()}\nasync function fetchLink")
+rep("  modeLine()}\nasync function fetchLink", "  const lg=$('#lang');lg.value=S.ls.get('frnd_lang')||'auto';if(!lg.value)lg.value='auto';lg.addEventListener('change',()=>{S.ls.set('frnd_lang',lg.value);modeLine()});\n  modeLine()}\nasync function fetchLink")
 rep("has?'Moments are picked by Claude with the FRND brand rules. Claude reads the screen and the chat but cannot hear the words, so every clip still needs your brand check.':'Moments are picked by sound only, so every clip needs your brand check before download. Add a Claude key in Settings to let Claude pre-check the screen and chat.'",
     "(has?'Claude picks the moments, reads the chat and checks the words of each clip against the FRND brand rules.':'Moments are picked by sound. The words of each clip are read and screened here; political references are held back. Add a Claude key in Settings for the full Claude check.')+' Every clip still needs your own brand check before download.'")
 rep('<li>Rejected clips are removed from the list.</li></ul>',
     '<li>Rejected clips are removed from the list.</li></ul>\n'
     '    <h3>Words check</h3>\n'
-    '    <ul><li>The words spoken in each clip are read automatically in Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam or English. Choose the language at the top before adding a recording.</li>'
+    '    <ul><li>The site listens to the recording and works out the language by itself, then reads the words of each clip. Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam and English have their own readers; any other language is read with a general reader, which is slower and rougher. You can also fix the language at the top.</li>'
+    '<li>If Claude or a reader is not available, the site still finishes: it picks moments by sound and tells you what it could not check.</li>'
     '<li>A clip in which a political party, politician, election or politics is heard is held back automatically.</li>'
     '<li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li>'
     '<li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li>'
     '<li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, and Whisper by OpenAI.</li></ul>')
-rep("const isSong=x=>x.sing>.2||x.music>.45,", "const isSong=x=>x.sing>.12||x.music>.3,")
 rep('<li>The two best clips also come as a 14-second short version.</li>', '<li>The two best clips also offer a 14-second version on the same card.</li>')
 
 # Dance is a format on the site too

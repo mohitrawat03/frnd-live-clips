@@ -141,7 +141,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
     <div><strong>Add a downloaded recording. About 5–10 min.</strong> Choose the video file, or drop it on this box. It looks at the video and listens to the sound in this browser tab, so keep it open until the clips appear.</div>
   </div>
   <div class="msg" id="msg" role="status"></div>
-  <p class="set"><label class="lg" for="lang">Language spoken in the live</label><select id="lang"><option value="hi">Hindi / Hinglish</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="en">English</option><option value="none">Other (words are not read)</option></select><button class="btn ghost" type="button" id="setb">Settings</button></p>
+  <p class="set"><label class="lg" for="lang">Language spoken in the live</label><select id="lang"><option value="auto">Detect automatically</option><option value="hi">Hindi / Hinglish</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="en">English</option><option value="none">Do not read the words</option></select><button class="btn ghost" type="button" id="setb">Settings</button></p>
   <p class="set" style="margin-top:8px!important"><span id="mode"></span></p>
 </div></header>
 <main><div class="in">
@@ -151,7 +151,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
     <h3>Strict check on this site</h3>
     <ul><li>No clip can be downloaded until someone has watched it to the end with sound and ticked every brand rule.</li><li>Any political comment or any comment about men or women as a group means the clip is rejected. Relationship advice and friendly talk are fine.</li><li>Rejected clips are removed from the list.</li></ul>
     <h3>Words check</h3>
-    <ul><li>The words spoken in each clip are read automatically in Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam or English. Choose the language at the top before adding a recording.</li><li>A clip in which a political party, politician, election or politics is heard is held back automatically.</li><li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li><li>The words are also used to file the clip: named topics (tarot, makeup, a game, a film, shayari, dance) and the meaning of what is said (advice about friends or family, a joke, a place being shown).</li><li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li><li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, Whisper by OpenAI, and multilingual-e5 by Microsoft for meaning.</li></ul>
+    <ul><li>The site listens to the recording and works out the language by itself, then reads the words of each clip. Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam and English have their own readers; any other language is read with a general reader, which is slower and rougher. You can also fix the language at the top.</li><li>If Claude or a reader is not available, the site still finishes: it picks moments by sound and tells you what it could not check.</li><li>A clip in which a political party, politician, election or politics is heard is held back automatically.</li><li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li><li>The words are also used to file the clip: named topics (tarot, makeup, a game, a film, shayari, dance) and the meaning of what is said (advice about friends or family, a joke, a place being shown).</li><li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li><li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, Whisper by OpenAI, and multilingual-e5 by Microsoft for meaning.</li></ul>
     <h3>Brand rules: every clip must pass</h3>
     <ul>
       <li><strong>FRND is not a dating app.</strong> No flirting, compliments on looks ("so cute", "pretty"), proposals or marriage talk, romantic age questions, "add me" or Instagram or phone requests, or viewers asking the host for video calls or to dance.</li>
@@ -333,7 +333,7 @@ const gone=new Map();let reqs=[],fb={},db=null,uid=null,dlr=null,sample=null,ass
 const jobs={},byId={};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)};
 const dots=n=>'●'.repeat(n)+'<i>'+'●'.repeat(5-Math.min(5,n))+'</i>';
-const label=s=>({Queued:'Added',Processing:'Working on it',Done:'Done',Sheet:'In Ad Clips sheet',Failed:'Could not process',Stopped:'Stopped'}[s]||s||'In queue');
+const label=s=>({Queued:'Added',Processing:'Working on it',Done:'Done',Sheet:'In Ad Clips sheet',Failed:'Not finished',Stopped:'Stopped'}[s]||s||'In queue');
 function fbLine(id){const f=fb[id];if(!f)return'';const u=f.filter(x=>x.verdict=='use').length,s=f.filter(x=>x.verdict=='skip').length;return[u?`Use ${u}`:'',s?`Skip ${s}`:''].filter(Boolean).join(' · ')}
 const allReqs=()=>{const l=[...reqs];for(const k in jobs)if(!l.some(q=>q.key===k))l.unshift(jobs[k].doc);return l};
 const docOf=k=>allReqs().find(x=>x.key===k);
@@ -400,8 +400,9 @@ function renderRes(){
   const st=statusOf(q),cs=clipsOf(q);
   if(st==='Sheet'){box.innerHTML=`<div class="note"><strong>This recording is in the FRND Live recordings sheet</strong>, so its moments and clips were added to the Ad Clips sheet. ${safeUrl(q.sheet)?`<a href="${esc(q.sheet)}" target="_blank" rel="noopener">Open the Ad Clips sheet</a>`:''}</div>`;return}
   if(!cs.length&&(!jobs[q.key]||jobs[q.key].failed)&&q.link&&['Queued','Stopped','Failed'].includes(st)){box.innerHTML=selfServe(q,st);return}
-  if(st==='Failed'){box.innerHTML=`<div class="note"><strong>Couldn't process this recording.</strong> ${esc(q.reason||'Try again, or send the link instead.')}<p><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div>`;return}
+  if(st==='Failed'){const can=jobs[q.key]&&jobs[q.key].file&&!q.fileProblem;box.innerHTML=`<div class="note"><strong>${esc(q.title||q.fileName||'This video')}: not finished.</strong> ${esc(q.reason||'It stopped before the clips were ready.')}<p>${can?`<button class="btn y" data-retry="${esc(q.key)}">Try again</button> `:''}<button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p>${can||q.fileProblem?'':'<p class="sub">To try again, add the video file once more.</p>'}</div>`;return}
   if(st==='Stopped'&&!cs.length){box.innerHTML=`<div class="note"><strong>Stopped:</strong> the tab was closed before the clips were ready. Add the same video again to start over.<p><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div>`;return}
+  if(st==='Done'&&!cs.length&&q.empty){box.innerHTML=`<div class="note"><span class="st Done">Done</span> <strong>${esc(q.title||q.fileName||'Recording')}</strong>${q.duration?` <span class="sub">· ${esc(q.duration)}</span>`:''}<p style="margin-top:8px">${esc(q.empty)}</p>${q.held&&q.held.length?`<details class="held" open style="padding:8px 0"><summary>${q.held.length} moment${q.held.length>1?'s':''} held back</summary>${q.held.map(h=>`<p>${esc(h.start)}–${esc(h.end)} ${esc(h.title)}: ${esc(h.reason)}</p>`).join('')}</details>`:''}<p><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div>`;return}
   if(!cs.length){box.innerHTML=progress(q,st);return}
   const prim=c=>(c.cats&&c.cats[0])||'Others',shownCs=sel.size?cs.filter(c=>[...sel].some(x=>(c.cats||[]).includes(x))):cs;
   const cats=CATS.map(cat=>{const l=shownCs.filter(c=>prim(c)===cat).sort((a,b)=>b.strength-a.strength);
@@ -450,6 +451,7 @@ async function chatStrip(ts){const W=Math.min(720,Math.max(480,wv.videoWidth||54
   const cw=Math.round(W*.8),ch=Math.round(cv[0].height*.31),o=document.createElement('canvas');o.width=cw;o.height=ch*cv.length;const x=o.getContext('2d');
   cv.forEach((c,i)=>{x.drawImage(c,0,Math.round(c.height*.6),cw,ch,0,i*ch,cw,ch);x.fillStyle='#000';x.fillRect(0,i*ch,58,22);x.fillStyle='#ff0';x.font='bold 16px sans-serif';x.fillText(fmt(ts[i]),5,i*ch+17)});
   return toBlob(o,.8)}
+let noPic=false;
 async function pcm(file,a,L){const f=await ff(),p=await mount(file);await f.exec(['-ss',String(a.toFixed(2)),'-t',String(L.toFixed(2)),'-i',p,'-vn','-ac','1','-ar','16000','-f','s16le','/w.raw']);
   const raw=await f.readFile('/w.raw');await f.deleteFile('/w.raw');const s=new Int16Array(raw.buffer,raw.byteOffset,raw.byteLength>>1),o=new Float32Array(s.length);for(let i=0;i<s.length;i++)o[i]=s[i]/32768;return o}
 /* guest tiles sit top-right: two straight vertical borders the right distance apart, with a straight top edge between them */
@@ -458,7 +460,8 @@ function tiles(c){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0
   const l=best(.73,.81),r=best(.94,.985),wd=(r[1]-l[1])/W;if(l[0]<.6||r[0]<.6||wd<.17||wd>.23)return false;
   let top=0;for(let y=Math.floor(H*.145);y<=Math.floor(H*.18);y++){let n=0,k=0;for(let x=l[1]+4;x<r[1]-2;x++){k++;if(Math.abs(g(x,y+2)-g(x,y))>8)n++}top=Math.max(top,k?n/k:0)}return top>=.8}
 async function onStage(a,b){let hit=0;for(let k=0;k<4;k++)if(tiles(await frameCanvas(a+(b-a)*(k+.5)/4,180)))hit++;return hit>=2}
-async function frameCanvas(t,w){await seek(t);const h=Math.round(w*wv.videoHeight/wv.videoWidth);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(wv,0,0,w,h);return c}
+async function frameCanvas(t,w){if(noPic||!wv.videoWidth){const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*16/9);c.getContext('2d').fillRect(0,0,c.width,c.height);return c}
+  await seek(t);const h=Math.round(w*wv.videoHeight/wv.videoWidth);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(wv,0,0,w,h);return c}
 function labelOn(ctx,x,y,text,size){ctx.font=`700 ${size}px Figtree,Arial`;const w=ctx.measureText(text).width+8;ctx.fillStyle='#000';ctx.fillRect(x,y,w,size+6);ctx.fillStyle='#ffde00';ctx.fillText(text,x+4,y+size+1)}
 const toBlob=(c,q=.72)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
 async function sheetsOf(times,cols,rows,w,onEach){const out=[],per=cols*rows;
@@ -468,8 +471,10 @@ async function sheetsOf(times,cols,rows,w,onEach){const out=[],per=cols*rows;
     out.push({blob:await toBlob(c),from:part[0],to:part[part.length-1]})}
   return out}
 let ffmpeg=null,mounted=null;
-async function ff(){if(ffmpeg&&ffmpeg.loaded)return ffmpeg;if(!window.FFmpegWASM)throw new Error('Video tools did not load');ffmpeg=new FFmpegWASM.FFmpeg();
+async function ff(){if(ffmpeg&&ffmpeg.loaded)return ffmpeg;if(!window.FFmpegWASM)throw Object.assign(new Error('The video tools did not load. Check the internet connection and reload the page.'),{known:true});ffmpeg=new FFmpegWASM.FFmpeg();
   await ffmpeg.load({coreURL:new URL('ff/ffmpeg-core.js',document.baseURI).href,wasmURL:new URL('ff/ffmpeg-core.wasm',document.baseURI).href});return ffmpeg}
+async function probe(file){const f=await ff(),p=await mount(file);let dur=0,hasV=false;const on=({message})=>{const m=/Duration: (\d+):(\d+):(\d+\.?\d*)/.exec(message||'');if(m)dur=+m[1]*3600+ +m[2]*60+ +m[3];if(/Stream #.*Video:/.test(message||'')&&!/attached pic/.test(message))hasV=true};
+  f.on('log',on);try{await f.exec(['-hide_banner','-i',p])}catch(e){}f.off('log',on);return{dur,hasV}}
 async function mount(file){const f=await ff();if(mounted===file)return'/in/'+file.name;if(mounted){try{await f.unmount('/in')}catch(e){}}else{try{await f.createDir('/in')}catch(e){}}
   const ok=await f.mount('WORKERFS',{files:[file]},'/in');if(!ok)throw new Error('Could not open the video file');mounted=file;return'/in/'+file.name}
 const SND={sing:['Singing','Choir','Chant','Rapping','Humming','Song'],music:['Music','Musical instrument'],speech:['Speech','Conversation','Narration, monologue'],laugh:['Laughter','Giggle','Snicker','Belly laugh','Chuckle, chortle'],clap:['Applause','Clapping','Cheering','Crowd']};
@@ -504,42 +509,58 @@ function soundProfile(sec){const w=sec.filter(Boolean);if(!sec.heard||!w.length)
   const hits=[];for(let t=0;t<sec.length;t++){const x=sec[t];if(x&&isLaugh(x)&&(!hits.length||t-hits[hits.length-1].t>4))hits.push({t,s:x.laugh})}
   hits.sort((a,b)=>b.s-a.s);const top=hits.slice(0,20).sort((a,b)=>a.t-b.t).map(h=>fmt(h.t)).join(', ');
   return `Sound profile of the whole live (from a sound classifier, it hears the kind of sound, not the words): singing/music ${pc(isSong)}% of the time, talking ${pc(isTalk)}%, quiet ${pc(x=>x.db<-45)}%.${top?` Laughter heard around: ${top}.`:' No clear laughter heard.'}`}
-/* no Claude key: pick windows by sound alone, following the sound guide */
-function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)return[];
-  const dbs=all.map(x=>x.db).sort((a,b)=>a-b),med=dbs[Math.floor(dbs.length/2)];
-  const sc=t=>{const x=sec[t];if(!x)return 0;return(isLaugh(x)?6:0)+(isClap(x)?4:0)+(isSong(x)?1.5:0)+(isTalk(x)?.5:0)+Math.max(-2,Math.min(3,(x.db-med)/5))-(x.db<-45?3:0)};
-  const end=Math.min(sec.length,Math.floor(dur)),L=Math.min(36,end),first=end>120?20:0,cand=[];let s=0;
+function feedbackText(){const all=Object.values(fb).flat().filter(x=>x.note).slice(-25);return all.length?'\nAd-team feedback on earlier clips (follow it):\n'+all.map(x=>`- ${x.verdict==='use'?'Liked':'Rejected'} "${x.title||x.clip}": ${x.note}`).join('\n'):''}
+let asking=0;const askQ=[];
+async function askJSON(prompt,images){let lastErr;
+  for(let a=0;a<4;a++){
+    if(asking>=2)await new Promise(r=>askQ.push(r));asking++;let wait=0;
+    try{let tm;return await Promise.race([sample.json(prompt,{images,modelTier:'default',cache:false}),new Promise((_,rej)=>{tm=setTimeout(()=>rej({code:'timeout',message:'Claude took too long to answer'}),window.FRND_ASK_TIMEOUT||180000)})]).finally(()=>clearTimeout(tm))}
+    catch(e){lastErr=e;const c=(e&&e.code)||'',m=(e&&e.message)||'';
+      if(c==='rate_limited'||/too many|rate limit/i.test(m))wait=7000*(a+1);else if(c==='invalid_json'||c==='upstream_error')wait=1500;else throw e}
+    finally{asking--;const r=askQ.shift();if(r)r()}
+    await sleep(wait)}
+  throw lastErr}
+const claudeWhy=e=>{const c=(e&&e.code)||'',m=String((e&&e.message)||'');return c==='not_granted'?'Claude is not switched on for this page':c==='rate_limited'||/too many|rate limit/i.test(m)?'Claude was too busy':c==='network'?'Claude could not be reached':m?m.slice(0,120):'Claude did not answer'};
+/* picking by sound alone: used when Claude is not available or could not finish */
+const isSongS=x=>x.sing>.12||x.music>.3;
+function soundPicks(sec,dur){const end=Math.max(1,Math.floor(dur)),L=Math.min(36,end),all=(sec||[]).filter(Boolean);
+  if(all.length<30){const n=Math.max(1,Math.min(6,Math.floor(end/90)||1)),out=[];
+    for(let i=0;i<n;i++){const a=Math.max(0,Math.min(end-L,Math.round((i+.5)*end/n-L/2)));out.push({s:a,e:a+L,cats:['Others'],title:'Moment to check',strength:2,hook:'',angle:'',stage:'',what:'The sound of this video could not be read, so this is an evenly spaced sample.',notes:'Picked without sound or Claude: watch it and check the brand rules before using.'})}
+    return out}
+  const dbs=all.map(x=>x.db).sort((a,b)=>a-b),med=dbs[Math.floor(dbs.length/2)],song=isSongS,talk=x=>x.speech>.5&&!song(x);
+  const sc=t=>{const x=sec[t];if(!x)return 0;return(isLaugh(x)?6:0)+(isClap(x)?4:0)+(song(x)?1.5:0)+(talk(x)?.5:0)+Math.max(-2,Math.min(3,(x.db-med)/5))-(x.db<-45?3:0)};
+  const lim=Math.min(sec.length,end),first=lim>120?20:0,cand=[];let s=0;
   for(let t=first;t<first+L;t++)s+=sc(t);
-  for(let a=first;a+L<=end;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);if(s>0)cand.push({a,s})}
-  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=L+6))picks.push(c)}
+  for(let a=first;a+L<=lim;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);cand.push({a,s})}
+  if(!cand.length)cand.push({a:0,s:0});
+  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.length&&c.s<=0)break;if(picks.every(p=>Math.abs(p.a-c.a)>=L+6))picks.push(c)}
   const out=picks.map(p=>{let a=p.a;const win=()=>sec.slice(a,a+L).filter(Boolean);let w=win();
-    const songy=w.filter(isSong).length/w.length>=.4,la0=w.findIndex(isLaugh),so0=w.findIndex((x,k)=>isSong(x)&&w[k+1]&&isSong(w[k+1])&&w[k+2]&&isSong(w[k+2]));
-    /* hook first: start on the sung line, or so the laugh lands about 6 s in; never open on silence */
+    const songy=w.filter(song).length/Math.max(1,w.length)>=.4,la0=w.findIndex(isLaugh),so0=w.findIndex((x,k)=>song(x)&&w[k+1]&&song(w[k+1])&&w[k+2]&&song(w[k+2]));
     if(songy&&so0>2)a+=so0-1;else if(!songy&&w.filter(isLaugh).length>=2&&la0>7)a+=la0-6;
-    a=Math.max(0,Math.min(a,end-L));
-    for(let k=0;k<5&&a<end-L&&sec[a]&&sec[a+1]&&(sec[a].db+sec[a+1].db)/2<-35;k++)a++;
-    w=win();const pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,cl=w.filter(isClap).length;
+    a=Math.max(0,Math.min(a,lim-L));
+    for(let k=0;k<5&&a<lim-L&&sec[a]&&sec[a+1]&&(sec[a].db+sec[a+1].db)/2<-35;k++)a++;
+    w=win();if(!w.length)w=all.slice(0,1);const pc=f=>w.filter(f).length/w.length,la=w.filter(isLaugh).length,cl=w.filter(isClap).length;
     const mean=w.reduce((q,x)=>q+x.db,0)/w.length,sd=Math.sqrt(w.reduce((q,x)=>q+(x.db-mean)**2,0)/w.length);
-    const song=pc(isSong)>=.4,laugh=!song&&la>=2,firm=!song&&!laugh&&pc(isTalk)>=.75&&mean>=med+4,flat=!song&&sd<3;
+    const isS=pc(song)>=.4,isL=!isS&&la>=2,firm=!isS&&!isL&&pc(talk)>=.75&&mean>=med+4,flat=!isS&&sd<3;
     let name,cats,title,tip,strength;
-    if(song){name='singing';cats=['Music'];title='Singing';strength=4;tip='A film song? Add Movies. A guest singing? Add Anyone can go live on FRND Live. Check music rights.'}
-    else if(laugh){name='laugh moment';cats=['Humor','Reaction Videos'];title='Laugh moment';strength=4;tip='Check what the laugh is about: no looks compliments or "add me" requests.'}
+    if(isS){name='singing';cats=['Music'];title='Singing';strength=4;tip='A film song? Add Movies. A guest singing? Add Anyone can go live on FRND Live. Check music rights.'}
+    else if(isL){name='laugh moment';cats=['Humor','Reaction Videos'];title='Laugh moment';strength=4;tip='Check what the laugh is about: no looks compliments or "add me" requests.'}
     else if(firm){name='advice or opinion talk (one loud, steady voice)';cats=['Others'];title='Lively talk';strength=3;tip='Friendly advice about friendship, trust, family or a breakup goes under Relationship. Never use dating or gender talk.'}
     else{name='chit-chat';cats=['Others'];title='Chit-chat';strength=2;tip='Use only if there is a clear story or topic.'}
     if(cl)strength=Math.min(5,strength+1);if(flat)strength=Math.max(1,strength-1);
-    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',bySound:true,st:{song:pc(isSong),talk:pc(isTalk),laughS:la,clapS:cl,firm,flat},
-      what:`Sound: ${name}${cl?', with clapping or cheering':''}. ${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}.`,
+    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',bySound:true,st:{song:pc(song),talk:pc(talk),laughS:la,clapS:cl,firm,flat},
+      what:`Sound: ${name}${cl?', with clapping or cheering':''}. ${Math.round(100*pc(song))}% singing, ${Math.round(100*pc(talk))}% talking${la?`, laughter in ${la} s`:''}.`,
       notes:`${flat?'Host low energy. ':''}${tip} Picked by sound only, without Claude: watch it and check the brand rules before using.`}});
   return out.sort((x,y)=>y.strength-x.strength)}
-function feedbackText(){const all=Object.values(fb).flat().filter(x=>x.note).slice(-25);return all.length?'\nAd-team feedback on earlier clips (follow it):\n'+all.map(x=>`- ${x.verdict==='use'?'Liked':'Rejected'} "${x.title||x.clip}": ${x.note}`).join('\n'):''}
-async function askJSON(prompt,images){let lastErr;for(let a=0;a<2;a++){try{return await sample.json(prompt,{images,modelTier:'default',cache:false})}catch(e){lastErr=e;if(e&&e.code!=='invalid_json'&&e.code!=='upstream_error')break}}throw lastErr}
 function whiteFrac(c,x0,y0,x1,y1){const x=c.getContext('2d');const W=c.width,H=c.height;const d=x.getImageData(Math.floor(W*x0),Math.floor(H*y0),Math.max(1,Math.floor(W*(x1-x0))),Math.max(1,Math.floor(H*(y1-y0)))).data;let n=0,lum=0;for(let i=0;i<d.length;i+=4){if(d[i]>245&&d[i+1]>245&&d[i+2]>245)n++;lum+=d[i]+d[i+1]+d[i+2]}return{white:n/(d.length/4),lum:lum/(d.length/4)/3}}
 async function badSeconds(a,b){const bad=new Set();for(let t=Math.floor(a);t<=b;t++){const c=await frameCanvas(t,72);const mid=whiteFrac(c,.12,.3,.88,.7),low=whiteFrac(c,0,.55,1,1),all=whiteFrac(c,0,0,1,1);if(mid.white>.3||low.white>.45||all.lum<12)bad.add(t)}return bad}
 function bestWindow(s,e,bad,lo,hi){const L=e-s;let best=null;for(let a=Math.max(lo,Math.floor(s-8));a+Math.min(L,20)<=Math.min(hi,e+8);a++){let len=0;while(len<L&&a+len<=hi&&!bad.has(Math.floor(a+len)))len++;const ov=Math.max(0,Math.min(a+len,e)-Math.max(a,s));const score=(len>=Math.min(L,30)?1000:0)+len*2+ov-Math.abs(a-s)*.5;if(len>=Math.min(L,20)&&(!best||score>best.score))best={a,len,score}}return best}
-async function runUpload(file,linkDoc){
-  if(!/^video\//.test(file.type)&&!/\.(mp4|mov|m4v|webm)$/i.test(file.name)){$('#msg').textContent='Please add a video file (mp4).';return}
-  sample=window.frndSample?window.frndSample():sample;
-  const key=linkDoc?linkDoc.key:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+(uid?'__'+uid:'');
+const fail=m=>Object.assign(new Error(m),{known:true});
+function ffReset(){try{ffmpeg&&ffmpeg.terminate()}catch(e){}ffmpeg=null;mounted=null}
+async function runUpload(file,linkDoc,again){
+  if(!/^video\//.test(file.type)&&!/\.(mp4|mov|m4v|webm|mkv|avi|3gp|3gpp|ts|mts|flv|wmv|mpg|mpeg)$/i.test(file.name)){$('#msg').textContent='That file is not a video. Add the recording itself (for example an .mp4 file).';return}
+  if(window.frndSample)sample=window.frndSample();
+  const key=again?again.key:linkDoc?linkDoc.key:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+(uid?'__'+uid:'');
   if(jobs[key]&&jobs[key].stage<6&&!jobs[key].failed){toast('This recording is already being processed in this tab.');return}
   const t0=Date.now(),j=jobs[key]={key,file,stage:1,note:'Opening the video…',clips:[],doc:{key,kind:'upload',fileName:file.name,status:'Processing',stage:1,by:uid,at:(linkDoc&&linkDoc.at)||new Date().toISOString(),startedAt:new Date().toISOString(),...(linkDoc?{link:linkDoc.link,fileId:linkDoc.fileId||fid(linkDoc.link)}:{})}};
   let chain=Promise.resolve();const ref=db&&uid?db.collection('requests').doc(key):null;
@@ -549,19 +570,35 @@ async function runUpload(file,linkDoc){
   const beat=setInterval(()=>save({}),60000);
   const stage=(n,note,etaSec)=>{chk();j.stage=n;j.note=note;if(etaSec)j.eta=Date.now()+etaSec*1000;save({stage:n,eta:j.eta?new Date(j.eta).toISOString():''});rerender()};
   try{
-    const url=URL.createObjectURL(file);wv.src=url;
-    await new Promise((res,rej)=>{wv.onloadedmetadata=res;wv.onerror=()=>rej(new Error('This browser can’t read this video format. Try Chrome, or send the link instead.'))});
-    const dur=wv.duration;if(!isFinite(dur)||dur<20)throw new Error('The video looks empty or too short.');
+    const openVid=f=>new Promise((res,rej)=>{wv.onloadedmetadata=()=>res();wv.onerror=()=>rej(new Error('unreadable'));wv.src=URL.createObjectURL(f)});
+    noPic=false;let playable=true,dur=0;
+    try{await openVid(file)}catch(e0){playable=false}
+    if(playable&&!wv.videoWidth)playable=false;
+    if(!playable){
+      j.note='This browser cannot play this video as it is. Opening it another way…';rerender();
+      const pr=await probe(file);chk();
+      if(!pr.dur||!pr.hasV)throw fail('This file could not be opened as a video. It may be damaged, or it is not a video.');
+      if(file.size<=7e8){try{const f0=await ff(),p0=await mount(file);await f0.exec(['-i',p0,'-map','0:v:0','-map','0:a:0?','-c','copy','-movflags','+faststart','/remux.mp4']);
+        const d0=await f0.readFile('/remux.mp4');await f0.deleteFile('/remux.mp4');
+        if(d0.length>1000){const nf=new File([d0],file.name.replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'});await openVid(nf);if(wv.videoWidth){playable=true;file=nf;j.file=nf}}}catch(e1){}}
+      chk();if(!playable){noPic=true;dur=pr.dur;try{wv.removeAttribute('src');wv.load()}catch(e){}}}
+    if(playable){dur=wv.duration;
+      if(!isFinite(dur)){await new Promise(res=>{const done=()=>{wv.removeEventListener('seeked',done);res()};wv.addEventListener('seeked',done);wv.currentTime=1e7;setTimeout(res,4000)});dur=wv.duration;try{wv.currentTime=0}catch(e){}}
+      if(!isFinite(dur)){const pr=await probe(file);dur=pr.dur}}
+    if(!isFinite(dur)||dur<4)throw fail('The video is empty or only a few seconds long, so there is nothing to cut.');
     const dm=dur/60,est=Math.round(40+dm*4+90+120+60+60);
     const m=file.name.match(/(20\d\d)(\d\d)(\d\d)/);const dateLabel=m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
     save({duration:fmt(dur)+' recording',title:file.name.replace(/\.[^.]+$/,'')});stage(1,'Reading frames and sound…',est);
     const step=Math.max(10,Math.ceil(dur/300)),times=[];for(let t=2;t<dur-1;t+=step)times.push(t);
     let got=0,heardTo=0;const loudP=listen(file,dur,t=>{heardTo=t}).catch(()=>null);
-    const sheets=await sheetsOf(times,8,5,128,()=>{chk();got++;if(got%20===0){j.note=`Reading frames ${got}/${times.length}…`;rerender()}});
+    const sheets=noPic?[]:await sheetsOf(times,8,5,128,()=>{chk();got++;if(got%20===0){j.note=`Reading frames ${got}/${times.length}…`;rerender()}});
     j.note='Listening to the sound (singing, talking, laughter)…';rerender();const tick=setInterval(()=>{j.note=`Listening to the sound… ${fmt(heardTo)} of ${fmt(dur)}`;rerender()},3000);let per;try{per=await loudP}finally{clearInterval(tick)}chk();
-    let clips,held=[];
-    if(sample){const lim=await sample.limits().catch(()=>null);const maxImg=Math.max(1,Math.min(20,(lim&&lim.images&&lim.images.maxCount)||8));
-    stage(2,'Claude is looking through the whole live…',est-Math.round((Date.now()-t0)/1000));
+    let clips=null,held=[],cands=[],whyNot='';
+    if(dur<45){clips=[{s:0,e:Math.min(dur,40),cats:['Others'],title:'Whole video',what:'The video is short, so it is offered as one clip.',hook:'',angle:'',strength:3,stage:'',notes:'Short video, not analysed. Watch it and check the brand rules before using.'}]}
+    else if(sample&&noPic){whyNot='this browser cannot show the picture of this video, so Claude could not look at it'}
+    else if(sample){try{
+    const lim=await sample.limits().catch(()=>null);const maxImg=Math.max(1,Math.min(20,(lim&&lim.images&&lim.images.maxCount)||8));
+    stage(2,'Claude is looking through the whole live…'+(window.frndSample?'':' If a box asks you to allow Claude, press Allow.'),est-Math.round((Date.now()-t0)/1000));
     const groups=[];for(let i=0;i<sheets.length;i+=maxImg)groups.push(sheets.slice(i,i+maxImg));
     const p1=await Promise.all(groups.map((g,gi)=>askJSON(`${rules}${feedbackText()}
 
@@ -571,8 +608,8 @@ ${per?`${soundProfile(per)}\nSound per ${step} s (loudness, then what kind of so
 Pick up to ${Math.min(12,4+6*g.length)} candidate windows (each 30-90 s) that could become brand-safe ad clips, best first. Skip anything that breaks the brand rules. Reply with only JSON:
 {"host":"name shown top-left","summary":"3-4 sentences about this live (topic, guests, host energy)","candidates":[{"start":"m:ss","end":"m:ss","why":"what happens, short","cats":["Music"]}]}`,g.map(x=>x.blob))));
     chk();const host=(p1.find(x=>x&&x.host)||{}).host||'';const summary=p1.map(x=>x&&x.summary).filter(Boolean).join(' ');
-    let cands=p1.flatMap(x=>(x&&Array.isArray(x.candidates))?x.candidates:[]).map(c=>({s:parseT(c.start),e:parseT(c.end),why:String(c.why||''),cats:Array.isArray(c.cats)?c.cats.filter(z=>CATS.includes(z)):[]})).filter(c=>isFinite(c.s)&&isFinite(c.e)&&c.e>c.s&&c.s<dur).slice(0,14);
-    if(!cands.length)throw new Error('Claude found no brand-safe moments in this recording.');
+    cands=p1.flatMap(x=>(x&&Array.isArray(x.candidates))?x.candidates:[]).map(c=>({s:parseT(c.start),e:parseT(c.end),why:String(c.why||''),cats:Array.isArray(c.cats)?c.cats.filter(z=>CATS.includes(z)):[]})).filter(c=>isFinite(c.s)&&isFinite(c.e)&&c.e>c.s&&c.s<dur).slice(0,14);
+    if(!cands.length)throw new Error('Claude did not point to a clear moment on its first look');
     const title=[host||'Recording',dateLabel].filter(Boolean).join(', ');
     j.moments=cands.map(c=>({start:fmt(c.s),end:fmt(Math.min(c.e,dur)),cats:c.cats.length?c.cats:['Others'],title:c.why}));
     save({title,summary,moments:j.moments});
@@ -589,36 +626,44 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
     chk();clips=p2.flatMap(x=>(x&&Array.isArray(x.clips))?x.clips:[]).map(c=>({...c,s:parseT(c.start),e:parseT(c.end),cats:(Array.isArray(c.cats)?c.cats:[]).filter(z=>CATS.includes(z)),strength:Math.max(1,Math.min(5,Math.round(+c.strength||3)))})).filter(c=>isFinite(c.s)&&isFinite(c.e)&&c.e>c.s);
     held=p2.flatMap(x=>(x&&Array.isArray(x.held))?x.held:[]).map(h=>({start:String(h.start||''),end:String(h.end||''),title:String(h.title||''),reason:String(h.reason||'')}));
     clips.sort((a,b)=>b.strength-a.strength);clips=clips.slice(0,10);
-    if(!clips.length)throw new Error('No clip passed the brand rules in this recording.');
-    }else{if(!per||!per.heard)throw new Error('Could not listen to the sound of this video, so no moments were found. Add a Claude key in Settings to pick with Claude.');
-      stage(2,'Finding moments by sound (laughter, singing, lively talk)…',70);
-      clips=soundPicks(per,dur);if(!clips.length)throw new Error('No lively moments were heard in this recording.');
-      save({summary:soundProfile(per).replace(/^Sound profile[^:]*:\s*/,'Sound: ').replace(/ \(from a sound classifier[^)]*\)/,'')+' Picked by sound only: watch each clip and check the brand rules before using it.'});
+    }catch(e){if(j.cancelled)throw e;whyNot=claudeWhy(e);
+      clips=cands.length?cands.slice(0,8).map(c=>({s:c.s,e:Math.min(c.e,c.s+38),cats:c.cats,title:(c.why||'Moment').split(/[.,;:]/)[0].slice(0,40),what:c.why,hook:'',angle:'',strength:3,stage:'',notes:`Claude chose this moment on its first look but could not finish the detailed check (${whyNot}). Watch it and check the brand rules before using.`})):null}}
+    if(clips&&!clips.length&&!held.length){clips=null;whyNot='Claude did not choose a clear moment'}
+    if(!clips){stage(2,'Finding moments by sound (laughter, singing, lively talk)…',70);clips=soundPicks(per,dur);
+      const sp=per?soundProfile(per).replace(/^Sound profile[^:]*:\s*/,'Sound: ').replace(/ \(from a sound classifier[^)]*\)/,''):'';
+      save({summary:(sp?sp+' ':'')+(whyNot?`Claude could not check this recording (${whyNot}), so the moments were picked by sound. `:'Moments were picked by sound. ')+'Watch each clip and check the brand rules before using it.'});
       stage(3,'Choosing the cuts…',50)}
     j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});
-    if(window.frndX){stage(3,'Reading the words in each clip…',clips.length*16+45);
+    if(window.frndX&&clips.length){stage(3,'Reading the words in each clip…',clips.length*16+45);
       const wr=await window.frndX.words({clips,held,dur,audio:(a,L)=>pcm(file,a,L),note:m=>{j.note=m;rerender()},chk,sample,rules:rules+feedbackText(),cats:CATS});chk();clips=wr.clips;held=wr.held;
       j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});
-      if(!clips.length)throw new Error('Every moment was held back by the brand check on the words. Nothing to cut from this recording.')}
+      if(wr.lang)save({summary:((j.doc.summary||'')+' Language heard: '+wr.lang+'.').trim()})}
     if(window.frndX&&window.frndX.categorize&&clips.some(c=>c.bySound)){j.note='Fitting each clip into the FRND formats…';rerender();
       for(const c of clips){if(!c.bySound)continue;chk();c.onStage=await onStage(c.s,c.e);window.frndX.categorize(c)}
       clips.sort((a,b)=>b.strength-a.strength);j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments})}
+    if(!clips.length){save({clips:[],held,status:'Done',stage:5,finishedAt:new Date().toISOString(),empty:held.length?'Every moment in this recording was held back by the brand rules, so there is no clip to use.':'No usable moment was found in this recording.'});j.stage=6;j.note='';$('#msg').textContent='';rerender();toast('Finished. No clip passed the brand rules in this recording.');return}
     stage(4,'Checking for pop-ups and cutting the clips…',Math.round(30+clips.length*14));
     {const kept=[];for(const c of clips){if(kept.every(k=>Math.min(k.e,c.e)-Math.max(k.s,c.s)<.4*Math.min(k.e-k.s,c.e-c.s)))kept.push(c)}clips=kept}
     const f=await ff(),p=await mount(file);let n=0;const shortOf=new Set(clips.filter(c=>c.e-c.s>=25&&(+c.strength||0)>=4).slice(0,2));
-    for(const c of clips){chk();n++;j.note=`Cutting clip ${n} of ${clips.length}…`;rerender();
+    for(const c of clips){chk();n++;j.note=`Cutting clip ${n} of ${clips.length}…`;rerender();try{
       let L=Math.min(40,Math.max(c.e-c.s,6));if(c.e-c.s>40)c.e=c.s+40;
-      let badS=null;if(L>=20){const bad=badS=await badSeconds(Math.max(0,c.s-8),Math.min(dur-1,c.e+8));if(bad.size){const w=bestWindow(c.s,c.s+L,bad,0,dur-1);if(w){c.s=w.a;L=Math.min(L,w.len);c.notes=((c.notes||'')+' Cut moved off a pop-up.').trim()}else c.notes=((c.notes||'')+' Check: a pop-up or panel shows inside.').trim()}}
+      let badS=null;if(L>=20&&!noPic){const bad=badS=await badSeconds(Math.max(0,c.s-8),Math.min(dur-1,c.e+8));if(bad.size){const w=bestWindow(c.s,c.s+L,bad,0,dur-1);if(w){c.s=w.a;L=Math.min(L,w.len);c.notes=((c.notes||'')+' Cut moved off a pop-up.').trim()}else c.notes=((c.notes||'')+' Check: a pop-up or panel shows inside.').trim()}}
       c.e=c.s+L;const out=`/c${n}.mp4`;
-      await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(L.toFixed(2)),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',out]);
-      const data=await f.readFile(out);await f.deleteFile(out);const blob=new Blob([data],{type:'video/mp4'});
-      const th=await toBlob(await frameCanvas(c.s+1.5,200),.75);
+      let data=null;if(!noPic)try{await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(L.toFixed(2)),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',out]);data=await f.readFile(out);await f.deleteFile(out)}catch(e){}
+      if(!data||data.length<20000){j.note=`Clip ${n} of ${clips.length}: this video needs converting, a little slower…`;rerender();
+        await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(L.toFixed(2)),'-map','0:v:0','-map','0:a:0?','-vf','scale=-2:min(960\\,ih)','-c:v','libx264','-preset','ultrafast','-crf','24','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',out]);
+        data=await f.readFile(out);await f.deleteFile(out);if(data.length<20000)throw new Error('empty clip');c.notes=((c.notes||'')+' Converted to MP4 here, because the original format does not play in this browser.').trim()}
+      const blob=new Blob([data],{type:'video/mp4'});
+      let th=null;if(noPic){try{await f.exec(['-ss',String((c.s+1.5).toFixed(2)),'-i',p,'-frames:v','1','-vf','scale=200:-2','-q:v','6','/th.jpg']);const td=await f.readFile('/th.jpg');await f.deleteFile('/th.jpg');th=new Blob([td],{type:'image/jpeg'})}catch(e){}}
+      if(!th)th=await toBlob(await frameCanvas(c.s+1.5,200),.75);
       j.clips.push({id:key.split('__')[0]+'-'+n,start:fmt(c.s),end:fmt(c.e),len:Math.round(L),cats:c.cats.length?c.cats:['Others'],title:String(c.title||'Clip'),what:String(c.what||''),hook:String(c.hook||''),angle:String(c.angle||''),strength:c.strength,stage:String(c.stage||''),notes:String(c.notes||''),said:c.said||'',gist:c.gist||'',flags:c.flags||[],newFormat:c.newFormat||'',local:URL.createObjectURL(blob),thumbLocal:URL.createObjectURL(th),_blob:blob,_thumb:th,_s:c.s,_L:L});
-      if(shortOf.has(c)&&L>=25){const SL=14;let clean=true;if(badS)for(let t=Math.floor(c.s);t<c.s+SL;t++)if(badS.has(t))clean=false;
+      if(shortOf.has(c)&&L>=25&&!noPic&&!/Converted to MP4/.test(c.notes||'')){const SL=14;let clean=true;if(badS)for(let t=Math.floor(c.s);t<c.s+SL;t++)if(badS.has(t))clean=false;
         if(clean){const o2=`/c${n}s.mp4`;await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(SL),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',o2]);
           const d2=await f.readFile(o2);await f.deleteFile(o2);const b2=new Blob([d2],{type:'video/mp4'});
           Object.assign(j.clips[j.clips.length-1],{shortLocal:URL.createObjectURL(b2),_short:b2,shortLen:SL})}}
+      }catch(e){if(j.cancelled)throw e}
       rerender()}
+    if(!j.clips.length)throw fail('The clips could not be cut from this video. The file may be damaged.');
     toast('Clips are ready. Saving them for the team…');
     stage(5,'Finishing…',5);
     if(assets){let k=0;for(const c of j.clips){chk();k++;j.note=`Saving clip ${k} of ${j.clips.length}…`;rerender();
@@ -634,7 +679,10 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
     if(keep.length<j.clips.length)toast(assets?'Some clips could not be saved for the team, download them now.':'Clips are only in this tab: download the ones you need.');
     else toast('Done. Your team can open these clips here too.');
   }catch(e){if(j.cancelled){for(const c of j.clips){try{URL.revokeObjectURL(c.local);URL.revokeObjectURL(c.thumbLocal)}catch(_){}}return}
-    const reason=(e&&(e.message||e.code))||'Something went wrong.';save({status:'Failed',reason:String(reason).slice(0,300)});j.failed=true;toast(String(reason));rerender()}
+    const raw=String((e&&(e.message||e.code))||'').slice(0,160);
+    if(!(e&&e.known)&&!(again&&again.tries>=1)){j.failed=true;j.note='Something stopped part-way. Starting again by itself…';ffReset();setTimeout(()=>runUpload(file,linkDoc,{key,tries:1}),1500);return}
+    const reason=e&&e.known?raw:`This video stopped part-way twice${raw?` (${raw})`:''}. Press Try again. If it stops again, reload the page and add the video once more.`;
+    save({status:'Failed',reason:String(reason).slice(0,300),fileProblem:!!(e&&e.known)});j.failed=true;toast(String(reason));rerender()}
   finally{clearInterval(beat)}
 }
 async function cancel(key,btn){const q=docOf(key);if(!q)return;if(q.kind!=='upload'&&q.status==='Processing'){toast('Claude has already started this one.');return}
@@ -654,7 +702,7 @@ function modeLine(){const has=!!(window.frndSample&&window.frndSample());$('#mod
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&so.classList.contains('on'))closeS()});
   $('#ssave').addEventListener('click',()=>{S.ls.set('frnd_claude_key',$('#skey').value.trim());const m=$('#smodel').value.trim();S.ls.set('frnd_claude_model',m&&m!==S.DEFAULT_MODEL?m:'');const g=$('#sgid').value.trim();S.ls.set('frnd_google_client',g);if(g&&window.frndX)window.frndX.loadGoogle().catch(()=>{});modeLine();closeS();toast('Saved in this browser.')});
   $('#sclear').addEventListener('click',()=>{S.ls.set('frnd_claude_key','');$('#skey').value='';modeLine();toast('Key removed from this browser.')});
-  const lg=$('#lang');lg.value=S.ls.get('frnd_lang')||'hi';if(!lg.value)lg.value='hi';lg.addEventListener('change',()=>{S.ls.set('frnd_lang',lg.value);modeLine()});
+  const lg=$('#lang');lg.value=S.ls.get('frnd_lang')||'auto';if(!lg.value)lg.value='auto';lg.addEventListener('change',()=>{S.ls.set('frnd_lang',lg.value);modeLine()});
   modeLine()}
 async function fetchLink(key,btn){const q=docOf(key);if(!q||!window.frndX||btn.disabled)return;const old=btn.textContent;btn.disabled=true;btn.textContent='Opening the link…';
   try{const file=await window.frndX.getFile(q.link,(got,total)=>{btn.textContent=total?`Reading the recording… ${Math.round(100*got/total)}%`:`Reading the recording… ${Math.round(got/1048576)} MB`});btn.textContent=old;btn.disabled=false;runUpload(file,q)}
@@ -672,6 +720,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.pick){pickKey=t.dataset.pick;$('#file2').click();return}
   if(t.dataset.fetch){fetchLink(t.dataset.fetch,t);return}
   if(t.dataset.stop){stop(t.dataset.stop);return}
+  if(t.dataset.retry){const k=t.dataset.retry,jj=jobs[k],qq=docOf(k);if(jj&&jj.file){ffReset();runUpload(jj.file,qq&&qq.link?qq:null,{key:k,tries:0})}return}
   if(t.dataset.cancel){cancel(t.dataset.cancel,t);return}
   if(reviewAct(t))return;
   if(t.dataset.open)show(t.dataset.open);else if(t.dataset.id)open(t.dataset.id);else if(t.dataset.dl)download(t.dataset.dl,t);

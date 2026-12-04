@@ -22,7 +22,50 @@ export const LANGS = {
   en: { label: 'English', kind: 'whisper', model: 'onnx-community/whisper-base', language: 'english', size: '80 MB' },
   none: { label: 'Other language (words are not read)', kind: 'none' },
 };
-export const lang = () => (LANGS[ls.get('frnd_lang')] ? ls.get('frnd_lang') : 'hi');
+/* 'auto' (the default): the site listens to the recording and decides the language itself */
+export const lang = () => (LANGS[ls.get('frnd_lang')] ? ls.get('frnd_lang') : 'auto');
+const NAMES = { hi: 'Hindi / Hinglish', ur: 'Urdu', en: 'English', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', bn: 'Bengali', mr: 'Marathi', gu: 'Gujarati', pa: 'Punjabi', or: 'Odia', as: 'Assamese', ne: 'Nepali', sd: 'Sindhi', sa: 'Sanskrit', si: 'Sinhala', ar: 'Arabic', fa: 'Persian', id: 'Indonesian', ms: 'Malay', tl: 'Tagalog', th: 'Thai', vi: 'Vietnamese', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', ru: 'Russian', tr: 'Turkish', it: 'Italian', sw: 'Swahili', bo: 'Tibetan' };
+const WNAME = { hi: 'hindi', ur: 'urdu', en: 'english', bn: 'bengali', mr: 'marathi', gu: 'gujarati', pa: 'punjabi', as: 'assamese', ne: 'nepali', sd: 'sindhi', sa: 'sanskrit', si: 'sinhala', ar: 'arabic', fa: 'persian', id: 'indonesian', ms: 'malay', tl: 'tagalog', th: 'thai', vi: 'vietnamese', zh: 'chinese', ja: 'japanese', ko: 'korean', es: 'spanish', pt: 'portuguese', fr: 'french', de: 'german', ru: 'russian', tr: 'turkish', it: 'italian', sw: 'swahili', bo: 'tibetan' };
+/* any language without its own reader is read with general multilingual Whisper */
+const generic = code => ({ label: NAMES[code] || code.toUpperCase(), kind: 'whisper', model: 'onnx-community/whisper-small', language: WNAME[code] || code, size: '250 MB', generic: true });
+const spec = code => LANGS[code] || generic(code);
+
+/* ---------- which language is spoken: Whisper's own language detector (multilingual, 99 languages) ---------- */
+let lidP = null;
+function lid(onProg) {
+  lidP = lidP || (async () => {
+    const { AutoProcessor, WhisperForConditionalGeneration, Tensor } = await import(TJS);
+    const id = 'onnx-community/whisper-small', seen = {};
+    const prog = p => { if (p && p.status === 'progress' && p.total) { seen[p.file] = [p.loaded, p.total]; let a = 0, b = 0; for (const k in seen) { a += seen[k][0]; b += seen[k][1] } onProg && onProg(a, b) } };
+    const [proc, model] = await Promise.all([AutoProcessor.from_pretrained(id), WhisperForConditionalGeneration.from_pretrained(id, { dtype: 'q8', device: 'wasm', progress_callback: prog })]);
+    const map = model.generation_config.lang_to_id, sot = model.generation_config.decoder_start_token_id || 50258;
+    const langs = Object.entries(map).map(([k, v]) => [k.replace(/[<|>]/g, ''), v]);
+    /* returns {code: probability} for one stretch of sound (the first 30 s of it are used) */
+    const f = async pcm => {
+      const inp = await proc(pcm.length > 480000 ? pcm.subarray(0, 480000) : pcm);
+      const out = await model({ input_features: inp.input_features, decoder_input_ids: new Tensor('int64', BigInt64Array.from([BigInt(sot)]), [1, 1]) });
+      const lg = out.logits, V = lg.dims[lg.dims.length - 1], d = lg.data, off = d.length - V; let mx = -1e9;
+      for (const [, v] of langs) mx = Math.max(mx, d[off + v]);
+      let sum = 0; const pr = {}; for (const [k, v] of langs) { pr[k] = Math.exp(d[off + v] - mx); sum += pr[k] } for (const k in pr) pr[k] /= sum; return pr;
+    };
+    f.dispose = () => { try { model.dispose() } catch (e) { } };
+    return f;
+  })().catch(e => { lidP = null; throw e });
+  return lidP;
+}
+/* average over a few stretches, then decide. FRND lives are mostly Hindi with English mixed in, and
+   Whisper often hears Hindi as Urdu, so those count as Hindi unless English is overwhelming. */
+const INDIA = new Set(['hi', 'en', 'ta', 'te', 'kn', 'ml', 'bn', 'mr', 'gu', 'pa', 'as', 'ne', 'sd']);
+export function decide(list) {
+  const avg = {}; for (const pr of list) for (const k in pr) avg[k] = (avg[k] || 0) + pr[k] / list.length;
+  const hi = (avg.hi || 0) + (avg.ur || 0) + (avg.sa || 0), en = avg.en || 0; const m = { ...avg, hi }; delete m.ur; delete m.sa;
+  if (en > hi && en < .8 && hi >= .12) m.en = 0;
+  /* FRND is an Indian app: a language from elsewhere has to be heard clearly to win */
+  for (const k in m) if (!INDIA.has(k)) m[k] *= .15;
+  let code = 'hi', top = -1; for (const k in m) if (m[k] > top) { top = m[k]; code = k }
+  return { code, p: top, avg };
+}
+export async function detect(pcms, onProg) { const f = await lid(onProg), list = []; try { for (const p of pcms) if (p && p.length > 16000) list.push(await f(p)) } finally { f.dispose(); lidP = null } if (!list.length) throw new Error('no sound'); return decide(list) }
 
 /* ---------- speech readers ---------- */
 const engines = {};
@@ -89,7 +132,7 @@ async function indicEngine(L, onProg) {
   };
 }
 export function engine(code, onProg) {
-  const L = LANGS[code]; if (!L || L.kind === 'none') return Promise.resolve(null);
+  const L = spec(code); if (!L || L.kind === 'none') return Promise.resolve(null);
   if (!engines[code]) engines[code] = (L.kind === 'indic' ? indicEngine(L, onProg) : whisperEngine(L, onProg)).catch(e => { delete engines[code]; throw e });
   return engines[code];
 }
@@ -202,18 +245,30 @@ export function categorize(c) {
 
 /* ---------- the words check, called by the page after it has chosen the clips ---------- */
 export async function words({ clips, held, dur, audio, note, chk, sample, rules, cats }) {
-  const code = lang(), L = LANGS[code];
-  if (L.kind === 'none') { for (const c of clips) c.flags = ['Words were not read (language not supported): listen to every word']; return { clips, held } }
+  let code = lang(), heard = '';
+  if (code === 'none') { for (const c of clips) c.flags = ['Words were not read (reading is switched off): listen to every word']; return { clips, held } }
+  if (code === 'auto') {
+    code = 'hi';
+    try {
+      note('Working out which language is spoken…');
+      /* listen to the clips with the most talking first; singing tells less about the language */
+      const pick = [...clips].sort((a, b) => ((b.st ? b.st.talk : .5) - (a.st ? a.st.talk : .5))).slice(0, 3), pcms = [];
+      for (const c of pick) { chk(); pcms.push(await audio(Math.max(0, c.s), Math.min(30, dur - c.s))) }
+      const d = await detect(pcms, (a, b) => note(`Downloading the language detector, one time only: ${b ? Math.round(100 * a / b) + '%' : Math.round(a / 1048576) + ' MB'}`)); chk();
+      code = d.code; heard = (NAMES[code] || code.toUpperCase()) + (d.p < .5 ? ' (not certain)' : '');
+    } catch (e) { chk(); heard = 'could not be detected, read as Hindi' }
+  }
+  const L = spec(code);
   let read = null;
   try { note(`Getting the ${L.label} speech reader ready…`); read = await engine(code, (a, b) => note(`Downloading the ${L.label} speech reader, one time only: ${b ? Math.round(100 * a / b) + '%' : Math.round(a / 1048576) + ' MB'}`)) }
-  catch (e) { for (const c of clips) c.flags = ['Words could not be read automatically: listen to every word']; return { clips, held } }
+  catch (e) { chk(); for (const c of clips) c.flags = ['Words could not be read automatically: listen to every word']; return { clips, held, lang: heard } }
   let i = 0;
   for (const c of clips) {
     chk(); i++; note(`Reading the words in clip ${i} of ${clips.length} (${L.label})…`);
     const a = Math.max(0, c.s - 1), len = Math.min(dur - a, Math.min(46, c.e - c.s + 2)); let text = '';
     try { const pcm = await audio(a, len); chk(); text = pcm && pcm.length > 8000 ? await read(pcm) : '' } catch (e) { chk(); text = '' }
     text = text.replace(/\s+/g, ' ').trim(); if (garbled(text)) text = '';
-    c.said = text ? (L.kind === 'indic' ? text + ' [' + romanize(text) + ']' : text).slice(0, 900) : '';
+    c.said = text ? (/[\u0900-\u0D7F]/.test(text) ? text + ' [' + romanize(text) + ']' : text).slice(0, 900) : '';
     const sc = screen(text); c.flags = text ? sc.soft : ['Words could not be made out: listen to every word'];
     if (c.bySound && text.split(' ').length >= 8 && !(c.st && c.st.song >= .4)) { try { note(`Working out what clip ${i} of ${clips.length} is about…`); c.sem = await meaning(text) } catch (e) { } }
     if (sc.hard.length) { held.push({ start: fmt(c.s), end: fmt(c.e), title: c.title || 'Clip', reason: 'Held back by the words check: political reference heard (' + sc.hard.slice(0, 5).join(', ') + ').' }); c._drop = true }
@@ -241,7 +296,7 @@ Reply with only JSON: {"checks":[{"n":1,"verdict":"keep","reason":"","gist":"","
       clips = clips.filter(c => !c._drop);
     } catch (e) { for (const c of clips) c.flags = [...(c.flags || []), "Claude's words check did not run: listen to every word"] }
   }
-  return { clips, held };
+  return { clips, held, lang: heard };
 }
 
 /* ---------- reading a recording straight from a link ---------- */
@@ -285,5 +340,5 @@ export async function getFile(link, onProg) {
   return saveStream(r, name, +r.headers.get('content-length') || 0, onProg);
 }
 
-window.frndX = { LANGS, lang, engine, words, screen, romanize, categorize, meaning, getFile, loadGoogle };
+window.frndX = { LANGS, lang, engine, detect, decide, words, screen, romanize, categorize, meaning, getFile, loadGoogle };
 if (ls.get('frnd_google_client')) loadGoogle().catch(() => { });
