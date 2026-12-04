@@ -278,6 +278,17 @@ rep('<li>Rejected clips are removed from the list.</li></ul>',
 rep("const isSong=x=>x.sing>.2||x.music>.45,", "const isSong=x=>x.sing>.12||x.music>.3,")
 rep('<li>The two best clips also come as a 14-second short version.</li>', '<li>The two best clips also offer a 14-second version on the same card.</li>')
 
+# Dance is a format on the site too
+rep("'Tarot','Reaction Videos','Gaming','Others'];", "'Tarot','Reaction Videos','Gaming','Dance','Others'];")
+rep("Reaction Videos (big reactions, laughs, chat reacting), Gaming, Others.", "Reaction Videos (big reactions, laughs, chat reacting), Gaming, Dance (the host or a guest dancing; never viewers asking the host to dance), Others.")
+rep("<li><strong>Shayari, Tarot, Gaming, Beauty and Grooming, Site showing/Marketplaces, Others.</strong></li>", "<li><strong>Shayari, Tarot, Gaming, Dance, Beauty and Grooming, Site showing/Marketplaces, Others.</strong></li>")
+rep('<li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li>',
+    '<li>The words are also used to file the clip: named topics (tarot, makeup, a game, a film, shayari, dance) and the meaning of what is said (advice about friends or family, a joke, a place being shown).</li>'
+    '<li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li>')
+rep("IndicConformer by AI4Bharat, and Whisper by OpenAI.</li></ul>", "IndicConformer by AI4Bharat, Whisper by OpenAI, and multilingual-e5 by Microsoft for meaning.</li></ul>")
+
+rep("'Clips are ready to download. Saving them for the team, keep this tab open…'", "'Finishing…'")
+
 # ---------- write the site ----------
 if os.path.isdir(OUT):
     for name in os.listdir(OUT):
@@ -307,5 +318,6 @@ open(os.path.join(OUT, "README.md"), "w", encoding="utf-8").write(
     "- Hindi / Hinglish: [Whisper-Hindi2Hinglish-Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift) by Oriserve, Apache-2.0 (ONNX build: Hirecentive-D3l/Whisper-Hindi2Hinglish-Swift-ONNX), loaded from Hugging Face.\n"
     "- Tamil, Telugu, Kannada, Malayalam: [IndicConformer](https://huggingface.co/ai4bharat) by AI4Bharat, MIT (ONNX export by OpenVoiceOS). The files under `stt/<language>/` are that export with 8-bit MatMul weights, split into parts under 100 MB.\n"
     "- English: [Whisper base](https://huggingface.co/onnx-community/whisper-base) by OpenAI, MIT.\n"
+    "- Meaning of the words, to file a clip under a format: [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small), MIT (ONNX build: Xenova/multilingual-e5-small).\n"
     "- Sound types: YAMNet through MediaPipe (Apache-2.0). Video cutting: ffmpeg.wasm.\n")
 print("built", OUT)

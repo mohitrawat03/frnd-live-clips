@@ -150,7 +150,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
     <h3>Strict check on this site</h3>
     <ul><li>No clip can be downloaded until someone has watched it to the end with sound and ticked every brand rule.</li><li>Any political comment or any comment about men or women as a group means the clip is rejected. Relationship advice and friendly talk are fine.</li><li>Rejected clips are removed from the list.</li></ul>
     <h3>Words check</h3>
-    <ul><li>The words spoken in each clip are read automatically in Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam or English. Choose the language at the top before adding a recording.</li><li>A clip in which a political party, politician, election or politics is heard is held back automatically.</li><li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li><li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li><li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, and Whisper by OpenAI.</li></ul>
+    <ul><li>The words spoken in each clip are read automatically in Hindi/Hinglish, Tamil, Telugu, Kannada, Malayalam or English. Choose the language at the top before adding a recording.</li><li>A clip in which a political party, politician, election or politics is heard is held back automatically.</li><li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li><li>The words are also used to file the clip: named topics (tarot, makeup, a game, a film, shayari, dance) and the meaning of what is said (advice about friends or family, a joke, a place being shown).</li><li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li><li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, Whisper by OpenAI, and multilingual-e5 by Microsoft for meaning.</li></ul>
     <h3>Brand rules: every clip must pass</h3>
     <ul>
       <li><strong>FRND is not a dating app.</strong> No flirting, compliments on looks ("so cute", "pretty"), proposals or marriage talk, romantic age questions, "add me" or Instagram or phone requests, or viewers asking the host for video calls or to dance.</li>
@@ -174,7 +174,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
       <li><strong>Music:</strong> singing by the host or a guest. <strong>Movies:</strong> film songs, film talk.</li>
       <li><strong>Humor:</strong> jokes, funny games, big laughs. <strong>Reaction Videos:</strong> big reactions, laughs, chat reacting.</li>
       <li><strong>Anyone can go live on FRND Live:</strong> a guest or viewer performing or talking on stage.</li>
-      <li><strong>Shayari, Tarot, Gaming, Beauty and Grooming, Site showing/Marketplaces, Others.</strong></li>
+      <li><strong>Shayari, Tarot, Gaming, Dance, Beauty and Grooming, Site showing/Marketplaces, Others.</strong></li>
     </ul>
     <h3>Which sound is which format</h3>
     <div class="tw"><table>
@@ -286,7 +286,7 @@ const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floo
 const parseT=t=>{if(typeof t==='number')return t;const p=String(t||'').trim().split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce((a,b)=>a*60+b,0)};
 const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m===1?'1 min':m+' min'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const CATS=['Relationship','Music','Movies','Humor','Shayari','Beauty and Grooming','Site showing/Marketplaces','Anyone can go live on FRND Live','Tarot','Reaction Videos','Gaming','Others'];
+const CATS=['Relationship','Music','Movies','Humor','Shayari','Beauty and Grooming','Site showing/Marketplaces','Anyone can go live on FRND Live','Tarot','Reaction Videos','Gaming','Dance','Others'];
 const STEPS=['Reading video','Finding moments','Choosing exact cuts','Cutting clips','Ready to download'];
 const DEFAULT_RULES=`FRND rules for ad clips (FRND Live = people hosting live audio/video rooms; guests join "on stage", shown as avatar tiles at the top right; chat is bottom-left; gifts pop up mid-screen).
 
@@ -322,7 +322,7 @@ WHICH SOUND IS WHICH FORMAT (use the sound data you are given, then confirm with
 - Reaction to chat or a gift: short surprised bursts, a gift animation -> Reaction Videos.
 - Chit-chat: relaxed voice, long gaps, names read out -> Others, and only when there is a clear story or topic.
 
-CATEGORIES (a clip can have several; pick top moments first and never force a fit; "Others" when nothing fits): Relationship, Music, Movies, Humor, Shayari, Beauty and Grooming, Site showing/Marketplaces, Anyone can go live on FRND Live (a guest or viewer performing or talking on stage), Tarot, Reaction Videos (big reactions, laughs, chat reacting), Gaming, Others.
+CATEGORIES (a clip can have several; pick top moments first and never force a fit; "Others" when nothing fits): Relationship, Music, Movies, Humor, Shayari, Beauty and Grooming, Site showing/Marketplaces, Anyone can go live on FRND Live (a guest or viewer performing or talking on stage), Tarot, Reaction Videos (big reactions, laughs, chat reacting), Gaming, Dance (the host or a guest dancing; never viewers asking the host to dance), Others.
 The ad team is running Relationship and Music ads right now, so rank good clips of those two first, and still include the best 1-2 clips from other categories.
 
 WHEN YOU DESCRIBE A CLIP:
@@ -407,7 +407,7 @@ function renderRes(){
     return l.length?`<div class="cat"><div class="cn">${esc(cat)}<small>${l.length} clip${l.length>1?'s':''}</small></div><div class="row">${l.map(card).join('')}</div></div>`:''}).join('');
   const chips=CATS.filter(c=>cs.some(x=>(x.cats||[]).includes(c))).map(c=>`<button class="chip" aria-pressed="${sel.has(c)}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
   const held=q.held&&q.held.length?`<details class="held"><summary>${q.held.length} moment${q.held.length>1?'s':''} held back</summary>${q.held.map(h=>`<p>${esc(h.start)}–${esc(h.end)} ${esc(h.title)}: ${esc(h.reason)}</p>`).join('')}</details>`:'';
-  const saving=st!=='Done'?`<div class="warn">${jobs[q.key]?'Clips are ready to download. Saving them for the team, keep this tab open…':'Still saving clips…'}</div>${stopBtn(q.key)}`:'';
+  const saving=st!=='Done'?`<div class="warn">${jobs[q.key]?'Finishing…':'Still saving clips…'}</div>${stopBtn(q.key)}`:'';
   box.innerHTML=`<div class="rh"><h2>${esc(q.title||'Recording')}</h2><div class="meta">${q.duration?`<span>${esc(q.duration)}</span>`:''}<span>${cs.length} clips</span>${safeUrl(q.link)?`<a href="${esc(q.link)}" target="_blank" rel="noopener">Open full recording</a>`:q.fileName?`<span>${esc(q.fileName)}</span>`:''}</div><div>${esc(q.summary||'')}</div>${saving}${st==='Done'?'<div class="warn">These clips are only in this tab. Download the ones you need before you close or reload it.</div>':''}</div><div class="chips">${chips}</div>${cats||'<p class="empty">No clips in this category.</p>'}${held}`;
 }
 function show(k){shown=k;sel.clear();renderMine();renderRes();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}

@@ -5,6 +5,7 @@
         re-packed here with 8-bit MatMul weights so browsers can run it), through onnxruntime-web
       - English: OpenAI Whisper base (MIT), through transformers.js
    2. Screens the words against the FRND brand rules (political references are held back outright).
+   - What a clip is about: multilingual-e5-small (MIT), through transformers.js, compared with example lines per format
    3. Reads a recording straight from a Google Drive link (Google sign-in) or another direct link. */
 const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
@@ -146,20 +147,35 @@ export function screen(text) {
 }
 const garbled = t => { const w = t.split(/\s+/).filter(Boolean); if (w.length < 12) return false; const c = {}; let mx = 0; for (const x of w) { c[x] = (c[x] || 0) + 1; mx = Math.max(mx, c[x]) } return mx / w.length > 0.4 };
 
+/* ---------- meaning of the words: a small free multilingual model (multilingual-e5-small, MIT) compares what was said with example lines for each format ---------- */
+const PROTOS = {"Relationship": ["relationship advice between friends", "talking about friendship, trust and loyalty", "advice after a breakup or heartbreak", "family problems, parents and marriage pressure", "rishton aur dosti ke baare mein salah dena", "breakup ke baad kaise move on karein, dil toot gaya", "dost ne dhokha diya, bharosa toot gaya, kya karun", "ghar wale shaadi ke liye bol rahe hain, mummy papa nahi maan rahe", "दोस्ती और रिश्तों के बारे में सलाह", "ब्रेकअप के बाद दिल टूट गया, क्या करूं", "परिवार और भरोसे की बात", "apne partner se khul ke baat karo, communication zaroori hai", "dost galat raaste pe hai to usko samjhao", "ghar mein ladai hoti hai, kya karna chahiye", "rishta nibhana, loyalty aur commitment ki baat"], "Humor": ["telling a joke, everyone laughing", "funny story, comedy and teasing", "playing a funny game with the audience, guess my age", "ek joke sunata hoon, hasi nahi ruk rahi", "mazak kar raha hoon yaar, bahut funny tha", "hahaha pet dukh gaya haste haste", "चुटकुला सुनाना और सबका हँसना", "मज़ाक और कॉमेडी", "age guess karo, galat jawab pe sab hans pade", "funny kissa sunaya, sab log hans rahe hain"], "Music": ["singing a song", "please sing a song for us, your voice is beautiful", "song lyrics being sung", "ek gaana sunao, aapki awaaz bahut achhi hai", "yeh gaana mujhe bahut pasand hai, gaane ki farmaish", "गाना गाना, गाने की फरमाइश", "आपकी आवाज़ बहुत अच्छी है एक और गाना सुनाओ", "koi purana gaana sunao, kishore kumar ya arijit", "ek line gaa do, bahut sureeli awaaz hai"], "Movies": ["talking about movies, films and actors", "movie review, favourite actor, film dialogue", "kal ek film dekhi, hero ki acting achhi thi", "aapki favourite movie kaun si hai, bollywood", "फिल्म और एक्टर के बारे में बात", "मूवी का डायलॉग और रिव्यू", "yeh web series dekhi kya, uska climax", "hero heroine ki jodi, film ka gaana"], "Shayari": ["reciting poetry, shayari and couplets", "arz kiya hai, ek sher sunata hoon, wah wah", "shayari sunao, kya baat hai, irshad", "शायरी और शेर सुनाना, वाह वाह", "कविता और ग़ज़ल", "gaur farmaiye, ek sher arz hai", "mohabbat aur dard par shayari, kya baat kya baat"], "Tarot": ["tarot card reading and astrology prediction", "your zodiac sign, horoscope and future prediction", "card nikalta hoon, aapki rashi kya hai, bhavishya", "aapki kundli mein yeh likha hai, energy positive hai", "टैरो कार्ड और राशिफल, भविष्य बताना", "कुंडली और ज्योतिष", "is hafte aapke liye card kya kehta hai, career aur paisa", "grah nakshatra aur rashifal"], "Gaming": ["playing a video game, mobile game, ludo", "game khelte hain, level, rank, squad", "bgmi free fire pubg khel rahe hain", "गेम खेलना, लूडो, रैंक", "ludo khelte hain, room code bhejo", "rank push karna hai, squad mein aa jao"], "Beauty and Grooming": ["makeup, skincare routine and hair care tips", "get ready with me, outfit and lipstick", "skin ke liye serum aur face wash lagao, makeup kaise karein", "baalon mein tel lagao, hair care routine", "मेकअप और स्किन केयर के टिप्स", "बालों और चेहरे की देखभाल", "raat ko face wash phir moisturizer, skin glow karegi", "lipstick ka shade, kajal aur foundation"], "Site showing/Marketplaces": ["showing a market, shop or place, prices of things", "room tour, showing my house or street", "yeh market hai, yahan kapde saste milte hain, kitne ka hai", "aaj main aapko apna ghar dikhati hoon, room tour", "बाज़ार और दुकान दिखाना, दाम बताना", "घर या जगह दिखाना", "yeh dukaan dekho, yeh cheez sau rupaye ki hai", "yeh mera kamra hai, yeh meri study table"], "Dance": ["dancing to a song, dance performance", "dance karke dikhao, thumka, dance steps", "नाचना, डांस करना", "is gaane pe dance karti hoon, steps dekho", "naach ke dikhao, thumka lagao"], "Others": ["hello everyone, how are you, where are you from", "greeting viewers by name and welcoming them", "kaise ho sab, kahan se ho, khana kha liya", "hi hello welcome, aap kya karte ho", "नमस्ते, कैसे हो, कहाँ से हो", "general small talk about the day, weather, sleep and food", "do baje so jaate hain, subah jaldi uthna hai", "aaj kya khaya, ghar pe kya bana", "aap kya kaam karte ho, college mein ho ya job", "network problem hai, awaaz aa rahi hai kya"]};
+let embP = null;
+function embedder() {
+  embP = embP || (async () => { const { pipeline } = await import(TJS); const fe = await pipeline('feature-extraction', 'Xenova/multilingual-e5-small', { dtype: 'q8', device: 'wasm' });
+    const emb = async a => (await fe(a.map(x => 'query: ' + x), { pooling: 'mean', normalize: true })).tolist(); const pe = {}; for (const c in PROTOS) pe[c] = await emb(PROTOS[c]); return { emb, pe } })().catch(e => { embP = null; throw e });
+  return embP;
+}
+export async function meaning(text) {
+  const { emb, pe } = await embedder(), v = (await emb([String(text).slice(0, 700)]))[0], dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++)s += a[i] * b[i]; return s };
+  const sc = Object.keys(pe).map(c => { const d = pe[c].map(p => dot(p, v)).sort((x, y) => y - x); return [c, (d[0] + d[1]) / 2] }).sort((x, y) => y[1] - x[1]);
+  return { best: sc[0][0], s1: sc[0][1], s2: sc[1][1], others: sc.find(z => z[0] === 'Others')[1] };
+}
+
 /* ---------- fitting a clip into the FRND formats from its sound, its words and what is on screen ---------- */
 const CATW = {
-  'Relationship': { need: 2, strong: ['breakup', 'break up', 'relationship', 'rishta', 'rishte', 'dhokha', 'heartbreak', 'move on', 'toxic', 'bharosa', 'trust', 'dosti', 'friendship', 'loneliness', 'lonely', 'akelapan'], weak: ['family', 'parivar', 'pyaar', 'pyar', 'shaadi', 'shadi', 'partner', 'feelings', 'emotional', 'support', 'advice', 'salah', 'yaari', 'mummy', 'papa', 'dil'] },
+  'Relationship': { need: 1.5, strong: ['long distance', 'patch up', 'commitment', 'loyal', 'loyalty', 'cheating', 'rishton', 'breakup', 'break up', 'relationship', 'rishta', 'rishte', 'dhokha', 'heartbreak', 'move on', 'toxic', 'bharosa', 'trust', 'dosti', 'friendship', 'loneliness', 'lonely', 'akelapan'], weak: ['ghar wale', 'ladai', 'understanding', 'samjhao', 'family', 'parivar', 'pyaar', 'pyar', 'shaadi', 'shadi', 'partner', 'feelings', 'emotional', 'support', 'advice', 'salah', 'yaari', 'mummy', 'papa', 'dil'] },
   'Movies': { need: 1.5, strong: ['movie', 'movies', 'film', 'filmy', 'cinema', 'bollywood', 'tollywood', 'kollywood', 'trailer', 'web series', 'netflix', 'hero', 'heroine', 'actor', 'actress', 'sinima', 'padam'], weak: ['picture', 'series', 'dialogue', 'scene', 'ott'] },
   'Music': { need: 2, strong: ['gaana', 'gana', 'gaane', 'song', 'songs', 'singing', 'singer', 'paatu', 'paata', 'haadu'], weak: ['sunao', 'gaao', 'music', 'awaaz', 'voice', 'sur'] },
   'Shayari': { need: 1.5, strong: ['shayari', 'shayri', 'sher', 'ghazal', 'mukarrar', 'irshad', 'kavita', 'poetry', 'poem'], weak: ['arz', 'wah'] },
-  'Tarot': { need: 1.5, strong: ['tarot', 'kundli', 'horoscope', 'astrology', 'jyotish', 'zodiac', 'rashi', 'numerology'], weak: ['card', 'cards', 'energy', 'prediction', 'bhavishya', 'graha'] },
-  'Gaming': { need: 1.5, strong: ['bgmi', 'pubg', 'free fire', 'freefire', 'ludo', 'minecraft', 'valorant', 'gta', 'gaming', 'gamer'], weak: ['game', 'games', 'level', 'squad', 'rank', 'khelte'] },
+  'Tarot': { need: 1.5, strong: ['card nikala', 'card nikal', 'card kehta', 'card reading', 'tarot', 'kundli', 'horoscope', 'astrology', 'jyotish', 'zodiac', 'rashi', 'numerology'], weak: ['card', 'cards', 'energy', 'prediction', 'bhavishya', 'graha'] },
+  'Gaming': { need: 1.5, strong: ['room code', 'conqueror', 'bgmi', 'pubg', 'free fire', 'freefire', 'ludo', 'minecraft', 'valorant', 'gta', 'gaming', 'gamer'], weak: ['game', 'games', 'level', 'squad', 'rank', 'khelte'] },
   'Beauty and Grooming': { need: 1.5, strong: ['makeup', 'skincare', 'skin care', 'lipstick', 'facewash', 'face wash', 'serum', 'sunscreen', 'moisturizer', 'grwm', 'mehndi', 'kajal', 'foundation', 'haircare', 'hair care'], weak: ['skin', 'hair', 'glow', 'outfit', 'dress', 'shampoo', 'nails'] },
   'Site showing/Marketplaces': { need: 1.5, strong: ['market', 'bazaar', 'bazar', 'dukaan', 'dukan', 'shopping', 'mall', 'room tour', 'mela'], weak: ['shop', 'price', 'rate', 'store', 'street', 'tour', 'saree'] },
-  'Humor': { need: 1.5, strong: ['joke', 'jokes', 'comedy', 'standup', 'stand up', 'roast', 'mazak', 'mazaak'], weak: ['funny', 'hasna', 'hasi'] },
+  'Dance': { need: 1.5, strong: ['dance', 'dancing', 'naach', 'nacho', 'nachna', 'thumka', 'dance steps'], weak: ['steps', 'choreography'] },
+  'Humor': { need: 1.5, strong: ['joke', 'jokes', 'comedy', 'standup', 'stand up', 'roast', 'mazak', 'mazaak'], weak: ['funny', 'hasna', 'hasi', 'haha', 'hahaha'] },
   'Reaction Videos': { need: 1.5, strong: ['reaction', 'react', 'meme', 'memes'], weak: [] },
 };
-const TITLE = { 'Music': 'Singing', 'Humor': 'Laugh moment', 'Reaction Videos': 'Big reaction', 'Anyone can go live on FRND Live': 'Guest on stage', 'Relationship': 'Relationship talk', 'Movies': 'Movie talk', 'Shayari': 'Shayari', 'Tarot': 'Tarot or astrology', 'Gaming': 'Gaming', 'Beauty and Grooming': 'Beauty and grooming talk', 'Site showing/Marketplaces': 'Showing a place or shop' };
+const TITLE = { 'Music': 'Singing', 'Humor': 'Laugh moment', 'Reaction Videos': 'Big reaction', 'Anyone can go live on FRND Live': 'Guest on stage', 'Relationship': 'Relationship talk', 'Movies': 'Movie talk', 'Shayari': 'Shayari', 'Tarot': 'Tarot or astrology', 'Gaming': 'Gaming', 'Beauty and Grooming': 'Beauty and grooming talk', 'Site showing/Marketplaces': 'Showing a place or shop', 'Dance': 'Dancing' };
 const TIP = { 'Music': 'A film song? Add Movies. Check music rights.', 'Humor': 'Check what the laugh is about: no looks compliments or "add me" requests.', 'Relationship': 'Use only friendly talk or advice. Never dating or talk about what men or women are like.', 'Anyone can go live on FRND Live': 'Get the guest’s consent before use.' };
 export function categorize(c) {
   const st = c.st; if (!st) return c;
@@ -169,6 +185,7 @@ export function categorize(c) {
   if (st.clapS >= 1) add('Reaction Videos', 1.6);
   if (c.onStage) add('Anyone can go live on FRND Live', 1.8);
   for (const cat in CATW) { const w = CATW[cat], a = w.strong.filter(has), b = w.weak.filter(has), v = a.length * 1.5 + b.length * .6; if (v >= w.need) { add(cat, v); heard.push(cat + ' (' + [...a, ...b].slice(0, 3).join(', ') + ')') } }
+  const m = c.sem; if (m && m.best !== 'Others' && m.s1 - m.others >= .024 && m.s1 - m.s2 >= .012 && st.song < .4) { add(m.best, 2); if (!heard.some(h => h.startsWith(m.best))) heard.push(m.best + ' (by meaning)') }
   let cats = Object.entries(sc).filter(([, v]) => v >= 1.5).sort((x, y) => y[1] - x[1]).map(([k]) => k);
   const first = cats[0];
   if (!cats.length) cats = ['Others'];
@@ -198,6 +215,7 @@ export async function words({ clips, held, dur, audio, note, chk, sample, rules,
     text = text.replace(/\s+/g, ' ').trim(); if (garbled(text)) text = '';
     c.said = text ? (L.kind === 'indic' ? text + ' [' + romanize(text) + ']' : text).slice(0, 900) : '';
     const sc = screen(text); c.flags = text ? sc.soft : ['Words could not be made out: listen to every word'];
+    if (c.bySound && text.split(' ').length >= 8 && !(c.st && c.st.song >= .4)) { try { note(`Working out what clip ${i} of ${clips.length} is about…`); c.sem = await meaning(text) } catch (e) { } }
     if (sc.hard.length) { held.push({ start: fmt(c.s), end: fmt(c.e), title: c.title || 'Clip', reason: 'Held back by the words check: political reference heard (' + sc.hard.slice(0, 5).join(', ') + ').' }); c._drop = true }
   }
   clips = clips.filter(c => !c._drop);
@@ -267,5 +285,5 @@ export async function getFile(link, onProg) {
   return saveStream(r, name, +r.headers.get('content-length') || 0, onProg);
 }
 
-window.frndX = { LANGS, lang, engine, words, screen, romanize, categorize, getFile, loadGoogle };
+window.frndX = { LANGS, lang, engine, words, screen, romanize, categorize, meaning, getFile, loadGoogle };
 if (ls.get('frnd_google_client')) loadGoogle().catch(() => { });
