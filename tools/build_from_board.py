@@ -289,6 +289,12 @@ rep("IndicConformer by AI4Bharat, and Whisper by OpenAI.</li></ul>", "IndicConfo
 
 rep("'Clips are ready to download. Saving them for the team, keep this tab open…'", "'Finishing…'")
 
+# links are switched off for now (Mohit, 4 Dec): only a downloaded video can be added. The link code stays, hidden.
+rep("#pfb,#pfbs,.c .fb{display:none!important}", "#pfb,#pfbs,.c .fb{display:none!important}\n.lab,#form,label[for=\"sgid\"],#sgid,#sgidh{display:none!important}")
+rep('<p class="sub">Optional. Without it, a Drive recording is downloaded first and then added as a file.</p>', '<p class="sub" id="sgidh">Optional. Without it, a Drive recording is downloaded first and then added as a file.</p>')
+rep("<div><strong>Already have the file? About 5–10 min.</strong> Add it here (or drop it on this box).", "<div><strong>Add a downloaded recording. About 5–10 min.</strong> Choose the video file, or drop it on this box.")
+rep('<li class="empty">Links and videos you add show up here.</li>', '<li class="empty">Videos you add show up here.</li>', 2)
+
 # ---------- write the site ----------
 if os.path.isdir(OUT):
     for name in os.listdir(OUT):

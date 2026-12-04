@@ -113,6 +113,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1030;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90vw}
 #work{position:fixed;left:-9999px;top:0;width:320px}
 #pfb,#pfbs,.c .fb{display:none!important}
+.lab,#form,label[for="sgid"],#sgid,#sgidh{display:none!important}
 .set{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 0!important;font-size:14px}
 .set .btn{min-height:44px;padding:0 16px}
 .set .lg{font-weight:700;color:#fff}.set select{min-height:44px;border-radius:10px;border:2px solid #ffffff40;background:#ffffff14;color:#fff;padding:0 10px;font-size:15px}.set select option{color:#1b1030}
@@ -137,14 +138,14 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
   <div class="drop" id="drop">
     <input id="file" type="file" accept="video/mp4,video/*">
     <label for="file">Add downloaded video</label>
-    <div><strong>Already have the file? About 5–10 min.</strong> Add it here (or drop it on this box). It looks at the video and listens to the sound in this browser tab, so keep it open until the clips appear.</div>
+    <div><strong>Add a downloaded recording. About 5–10 min.</strong> Choose the video file, or drop it on this box. It looks at the video and listens to the sound in this browser tab, so keep it open until the clips appear.</div>
   </div>
   <div class="msg" id="msg" role="status"></div>
   <p class="set"><label class="lg" for="lang">Language spoken in the live</label><select id="lang"><option value="hi">Hindi / Hinglish</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="en">English</option><option value="none">Other (words are not read)</option></select><button class="btn ghost" type="button" id="setb">Settings</button></p>
   <p class="set" style="margin-top:8px!important"><span id="mode"></span></p>
 </div></header>
 <main><div class="in">
-  <section class="box"><div class="bh">Your recordings</div><ul class="mine" id="mine"><li class="empty">Links and videos you add show up here.</li></ul></section>
+  <section class="box"><div class="bh">Your recordings</div><ul class="mine" id="mine"><li class="empty">Videos you add show up here.</li></ul></section>
   <section class="box" id="res" hidden></section>
   <details class="box guide" id="guide"><summary>How clips are picked: brand rules, categories and sound guide</summary><div class="gi">
     <h3>Strict check on this site</h3>
@@ -225,7 +226,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
   <label for="skey">Claude API key</label><input id="skey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
   <label for="smodel">Claude model</label><input id="smodel" type="text" autocomplete="off" spellcheck="false">
   <label for="sgid">Google client ID, to read Drive links directly</label><input id="sgid" type="text" autocomplete="off" spellcheck="false" placeholder="1234567890-abc….apps.googleusercontent.com">
-  <p class="sub">Optional. Without it, a Drive recording is downloaded first and then added as a file.</p>
+  <p class="sub" id="sgidh">Optional. Without it, a Drive recording is downloaded first and then added as a file.</p>
   <p class="sub">The key is kept only in this browser and is sent only to Claude (api.anthropic.com). Each person adds it once on their own computer.</p>
   <div class="pa"><button class="btn y" type="button" id="ssave">Save</button><button class="btn ghost" type="button" id="sclear">Remove key</button></div>
   <button class="x" type="button" id="sx" aria-label="Close">×</button>
@@ -340,7 +341,7 @@ function statusOf(q){if(!q)return'Queued';let s=q.status||'Queued';if(s==='Proce
 
 /* ---------- list + result rendering ---------- */
 function renderMine(){
-  const L=allReqs();$('#mine').innerHTML=L.length?L.map(q=>{const st=statusOf(q);return `<li><button data-open="${esc(q.key)}" aria-current="${q.key===shown}"><span class="st ${esc(st)}">${esc(label(st))}</span><strong>${esc(q.title||q.fileName||'Recording')}</strong><span class="ln">${esc(q.kind==='upload'?(q.fileName||''):q.link)}</span></button></li>`}).join(''):'<li class="empty">Links and videos you add show up here.</li>';
+  const L=allReqs();$('#mine').innerHTML=L.length?L.map(q=>{const st=statusOf(q);return `<li><button data-open="${esc(q.key)}" aria-current="${q.key===shown}"><span class="st ${esc(st)}">${esc(label(st))}</span><strong>${esc(q.title||q.fileName||'Recording')}</strong><span class="ln">${esc(q.kind==='upload'?(q.fileName||''):q.link)}</span></button></li>`}).join(''):'<li class="empty">Videos you add show up here.</li>';
 }
 const GATE=!!window.FRND_STRICT_REVIEW,review={};
 const CHECKS=['No political comments, spoken or in chat','No comments about men or women as a group','No dating talk, flirting, looks compliments, "add me" or video-call requests','No abusive or strong language, nothing divisive','No pop-ups, panels or phone notifications on screen','The categories shown are right for this clip'];
