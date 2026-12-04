@@ -146,6 +146,43 @@ export function screen(text) {
 }
 const garbled = t => { const w = t.split(/\s+/).filter(Boolean); if (w.length < 12) return false; const c = {}; let mx = 0; for (const x of w) { c[x] = (c[x] || 0) + 1; mx = Math.max(mx, c[x]) } return mx / w.length > 0.4 };
 
+/* ---------- fitting a clip into the FRND formats from its sound, its words and what is on screen ---------- */
+const CATW = {
+  'Relationship': { need: 2, strong: ['breakup', 'break up', 'relationship', 'rishta', 'rishte', 'dhokha', 'heartbreak', 'move on', 'toxic', 'bharosa', 'trust', 'dosti', 'friendship', 'loneliness', 'lonely', 'akelapan'], weak: ['family', 'parivar', 'pyaar', 'pyar', 'shaadi', 'shadi', 'partner', 'feelings', 'emotional', 'support', 'advice', 'salah', 'yaari', 'mummy', 'papa', 'dil'] },
+  'Movies': { need: 1.5, strong: ['movie', 'movies', 'film', 'filmy', 'cinema', 'bollywood', 'tollywood', 'kollywood', 'trailer', 'web series', 'netflix', 'hero', 'heroine', 'actor', 'actress', 'sinima', 'padam'], weak: ['picture', 'series', 'dialogue', 'scene', 'ott'] },
+  'Music': { need: 2, strong: ['gaana', 'gana', 'gaane', 'song', 'songs', 'singing', 'singer', 'paatu', 'paata', 'haadu'], weak: ['sunao', 'gaao', 'music', 'awaaz', 'voice', 'sur'] },
+  'Shayari': { need: 1.5, strong: ['shayari', 'shayri', 'sher', 'ghazal', 'mukarrar', 'irshad', 'kavita', 'poetry', 'poem'], weak: ['arz', 'wah'] },
+  'Tarot': { need: 1.5, strong: ['tarot', 'kundli', 'horoscope', 'astrology', 'jyotish', 'zodiac', 'rashi', 'numerology'], weak: ['card', 'cards', 'energy', 'prediction', 'bhavishya', 'graha'] },
+  'Gaming': { need: 1.5, strong: ['bgmi', 'pubg', 'free fire', 'freefire', 'ludo', 'minecraft', 'valorant', 'gta', 'gaming', 'gamer'], weak: ['game', 'games', 'level', 'squad', 'rank', 'khelte'] },
+  'Beauty and Grooming': { need: 1.5, strong: ['makeup', 'skincare', 'skin care', 'lipstick', 'facewash', 'face wash', 'serum', 'sunscreen', 'moisturizer', 'grwm', 'mehndi', 'kajal', 'foundation', 'haircare', 'hair care'], weak: ['skin', 'hair', 'glow', 'outfit', 'dress', 'shampoo', 'nails'] },
+  'Site showing/Marketplaces': { need: 1.5, strong: ['market', 'bazaar', 'bazar', 'dukaan', 'dukan', 'shopping', 'mall', 'room tour', 'mela'], weak: ['shop', 'price', 'rate', 'store', 'street', 'tour', 'saree'] },
+  'Humor': { need: 1.5, strong: ['joke', 'jokes', 'comedy', 'standup', 'stand up', 'roast', 'mazak', 'mazaak'], weak: ['funny', 'hasna', 'hasi'] },
+  'Reaction Videos': { need: 1.5, strong: ['reaction', 'react', 'meme', 'memes'], weak: [] },
+};
+const TITLE = { 'Music': 'Singing', 'Humor': 'Laugh moment', 'Reaction Videos': 'Big reaction', 'Anyone can go live on FRND Live': 'Guest on stage', 'Relationship': 'Relationship talk', 'Movies': 'Movie talk', 'Shayari': 'Shayari', 'Tarot': 'Tarot or astrology', 'Gaming': 'Gaming', 'Beauty and Grooming': 'Beauty and grooming talk', 'Site showing/Marketplaces': 'Showing a place or shop' };
+const TIP = { 'Music': 'A film song? Add Movies. Check music rights.', 'Humor': 'Check what the laugh is about: no looks compliments or "add me" requests.', 'Relationship': 'Use only friendly talk or advice. Never dating or talk about what men or women are like.', 'Anyone can go live on FRND Live': 'Get the guest’s consent before use.' };
+export function categorize(c) {
+  const st = c.st; if (!st) return c;
+  const has = finder(c.said || ''), sc = {}, heard = [], add = (k, v) => { sc[k] = (sc[k] || 0) + v };
+  if (st.song >= .4) add('Music', 3); else if (st.song >= .15) add('Music', 2);
+  if (st.laughS >= 2) { add('Humor', st.laughS >= 4 ? 2.5 : 2); add('Reaction Videos', 1.6) }
+  if (st.clapS >= 1) add('Reaction Videos', 1.6);
+  if (c.onStage) add('Anyone can go live on FRND Live', 1.8);
+  for (const cat in CATW) { const w = CATW[cat], a = w.strong.filter(has), b = w.weak.filter(has), v = a.length * 1.5 + b.length * .6; if (v >= w.need) { add(cat, v); heard.push(cat + ' (' + [...a, ...b].slice(0, 3).join(', ') + ')') } }
+  let cats = Object.entries(sc).filter(([, v]) => v >= 1.5).sort((x, y) => y[1] - x[1]).map(([k]) => k);
+  const first = cats[0];
+  if (!cats.length) cats = ['Others'];
+  c.cats = cats;
+  c.title = first ? (first === 'Music' && st.song < .4 ? 'Singing and talk' : TITLE[first]) + (c.onStage && first !== 'Anyone can go live on FRND Live' ? ', guest on stage' : '') : (st.laughS || st.clapS ? 'Big reaction' : st.firm ? 'Lively talk' : 'Chit-chat');
+  let strength = first === 'Music' || first === 'Humor' ? 4 : first ? 3 : st.firm ? 3 : 2;
+  if (c.onStage && first !== 'Anyone can go live on FRND Live') strength++; if (st.clapS) strength++; if (st.flat && st.song < .15) strength--;
+  c.strength = Math.max(1, Math.min(5, strength));
+  c.stage = c.onStage ? 'Guests on stage' : 'Host alone';
+  c.what = `Sound: ${Math.round(100 * st.song)}% singing, ${Math.round(100 * st.talk)}% talking${st.laughS ? `, laughter in ${st.laughS} s` : ''}${st.clapS ? ', clapping or cheering' : ''}. ${c.onStage ? 'Guests are on stage.' : 'Host alone on screen.'}${heard.length ? ' Words point to: ' + heard.join('; ') + '.' : ''}`;
+  c.notes = `${st.flat && st.song < .15 ? 'Host low energy. ' : ''}${TIP[first] ? TIP[first] + ' ' : first ? '' : 'No format clearly fits, so it is under Others. '}Categories were set automatically from the sound, the words and the screen; change them in the review if they are wrong.`;
+  return c;
+}
+
 /* ---------- the words check, called by the page after it has chosen the clips ---------- */
 export async function words({ clips, held, dur, audio, note, chk, sample, rules, cats }) {
   const code = lang(), L = LANGS[code];
@@ -230,5 +267,5 @@ export async function getFile(link, onProg) {
   return saveStream(r, name, +r.headers.get('content-length') || 0, onProg);
 }
 
-window.frndX = { LANGS, lang, engine, words, screen, romanize, getFile, loadGoogle };
+window.frndX = { LANGS, lang, engine, words, screen, romanize, categorize, getFile, loadGoogle };
 if (ls.get('frnd_google_client')) loadGoogle().catch(() => { });

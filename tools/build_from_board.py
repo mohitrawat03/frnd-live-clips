@@ -147,7 +147,7 @@ function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)retu
   const end=Math.min(sec.length,Math.floor(dur)),L=Math.min(36,end),first=end>120?20:0,cand=[];let s=0;
   for(let t=first;t<first+L;t++)s+=sc(t);
   for(let a=first;a+L<=end;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);if(s>0)cand.push({a,s})}
-  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=75))picks.push(c)}
+  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=L+6))picks.push(c)}
   const out=picks.map(p=>{let a=p.a;const win=()=>sec.slice(a,a+L).filter(Boolean);let w=win();
     const songy=w.filter(isSong).length/w.length>=.4,la0=w.findIndex(isLaugh),so0=w.findIndex((x,k)=>isSong(x)&&w[k+1]&&isSong(w[k+1])&&w[k+2]&&isSong(w[k+2]));
     /* hook first: start on the sung line, or so the laugh lands about 6 s in; never open on silence */
@@ -163,7 +163,7 @@ function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)retu
     else if(firm){name='advice or opinion talk (one loud, steady voice)';cats=['Others'];title='Lively talk';strength=3;tip='Friendly advice about friendship, trust, family or a breakup goes under Relationship. Never use dating or gender talk.'}
     else{name='chit-chat';cats=['Others'];title='Chit-chat';strength=2;tip='Use only if there is a clear story or topic.'}
     if(cl)strength=Math.min(5,strength+1);if(flat)strength=Math.max(1,strength-1);
-    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',
+    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',bySound:true,st:{song:pc(isSong),talk:pc(isTalk),laughS:la,clapS:cl,firm,flat},
       what:`Sound: ${name}${cl?', with clapping or cheering':''}. ${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}.`,
       notes:`${flat?'Host low energy. ':''}${tip} Picked by sound only, without Claude: watch it and check the brand rules before using.`}});
   return out.sort((x,y)=>y.strength-x.strength)}
@@ -218,10 +218,19 @@ rep("title:c.title}));save({moments:j.moments,held});",
     "    if(window.frndX){stage(3,'Reading the words in each clip…',clips.length*16+45);\n"
     "      const wr=await window.frndX.words({clips,held,dur,audio:(a,L)=>pcm(file,a,L),note:m=>{j.note=m;rerender()},chk,sample,rules:rules+feedbackText(),cats:CATS});chk();clips=wr.clips;held=wr.held;\n"
     "      j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});\n"
-    "      if(!clips.length)throw new Error('Every moment was held back by the brand check on the words. Nothing to cut from this recording.')}")
+    "      if(!clips.length)throw new Error('Every moment was held back by the brand check on the words. Nothing to cut from this recording.')}\n"
+    "    if(window.frndX&&window.frndX.categorize&&clips.some(c=>c.bySound)){j.note='Fitting each clip into the FRND formats…';rerender();\n"
+    "      for(const c of clips){if(!c.bySound)continue;chk();c.onStage=await onStage(c.s,c.e);window.frndX.categorize(c)}\n"
+    "      clips.sort((a,b)=>b.strength-a.strength);j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments})}")
 rep("async function frameCanvas(t,w){",
     "async function pcm(file,a,L){const f=await ff(),p=await mount(file);await f.exec(['-ss',String(a.toFixed(2)),'-t',String(L.toFixed(2)),'-i',p,'-vn','-ac','1','-ar','16000','-f','s16le','/w.raw']);\n"
     "  const raw=await f.readFile('/w.raw');await f.deleteFile('/w.raw');const s=new Int16Array(raw.buffer,raw.byteOffset,raw.byteLength>>1),o=new Float32Array(s.length);for(let i=0;i<s.length;i++)o[i]=s[i]/32768;return o}\n"
+    "/* guest tiles sit top-right: two straight vertical borders the right distance apart, with a straight top edge between them */\n"
+    "function tiles(c){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,y0=Math.floor(H*.18),y1=Math.floor(H*.26),g=(x,y)=>{const i=(y*W+x)*4;return .299*d[i]+.587*d[i+1]+.114*d[i+2]};\n"
+    "  const best=(a,b)=>{let m=0,at=0;for(let x=Math.floor(W*a);x<Math.floor(W*b);x++){let n=0;for(let y=y0;y<y1;y++)if(Math.abs(g(x+2,y)-g(x,y))>8)n++;if(n/(y1-y0)>m){m=n/(y1-y0);at=x}}return[m,at]};\n"
+    "  const l=best(.73,.81),r=best(.94,.985),wd=(r[1]-l[1])/W;if(l[0]<.6||r[0]<.6||wd<.17||wd>.23)return false;\n"
+    "  let top=0;for(let y=Math.floor(H*.145);y<=Math.floor(H*.18);y++){let n=0,k=0;for(let x=l[1]+4;x<r[1]-2;x++){k++;if(Math.abs(g(x,y+2)-g(x,y))>8)n++}top=Math.max(top,k?n/k:0)}return top>=.8}\n"
+    "async function onStage(a,b){let hit=0;for(let k=0;k<4;k++)if(tiles(await frameCanvas(a+(b-a)*(k+.5)/4,180)))hit++;return hit>=2}\n"
     "async function frameCanvas(t,w){")
 rep("notes:String(c.notes||''),local:URL.createObjectURL(blob)",
     "notes:String(c.notes||''),said:c.said||'',gist:c.gist||'',flags:c.flags||[],newFormat:c.newFormat||'',local:URL.createObjectURL(blob)")
@@ -266,6 +275,9 @@ rep('<li>Rejected clips are removed from the list.</li></ul>',
     '<li>Other risky words (talk about men or women as a group, dating or looks, contact requests, strong language) are shown under "Listen for" so the reviewer knows what to check.</li>'
     '<li>The reading is rough and can miss or mishear words. It helps the reviewer; it does not replace listening.</li>'
     '<li>Speech reading uses free open models: Whisper-Hindi2Hinglish by Oriserve, IndicConformer by AI4Bharat, and Whisper by OpenAI.</li></ul>')
+rep("const isSong=x=>x.sing>.2||x.music>.45,", "const isSong=x=>x.sing>.12||x.music>.3,")
+rep('<li>The two best clips also come as a 14-second short version.</li>', '<li>The two best clips also offer a 14-second version on the same card.</li>')
+
 # ---------- write the site ----------
 if os.path.isdir(OUT):
     for name in os.listdir(OUT):

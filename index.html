@@ -102,6 +102,8 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
 .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);font-size:22px}
 #prv{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}#prv h3{font-size:17px;margin:0 0 4px}
 .ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:15px;min-height:36px}.ck input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:var(--purple)}
+.btn.sh{margin-top:6px;min-height:36px;font-size:13px}
+.also{font-size:13px;color:var(--mute);margin-top:2px}
 .rvb{font-size:13px;font-weight:700;color:var(--mute);margin-top:6px}.rvb.ok,#prv .ok{color:light-dark(#157347,#7ee2a8)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .guide summary{padding:14px 18px;font-weight:700;cursor:pointer;min-height:44px}
@@ -162,7 +164,7 @@ details.held{padding:12px 18px;color:var(--mute);font-size:14px}
     <ul>
       <li>30–40 seconds at most. A longer moment gets its strongest 30–40 seconds, not the whole stretch.</li>
       <li>Hook first: the clip starts on the strongest line, the laugh line or the first sung line. No greeting or silence at the start.</li>
-      <li>The two best clips also come as a 14-second short version.</li>
+      <li>The two best clips also offer a 14-second version on the same card.</li>
       <li>Gift animations are 6–8 second cutaways.</li>
     </ul>
     <h3>Categories</h3>
@@ -353,7 +355,7 @@ function renderReview(){const box=$('#prv');if(!GATE||!cur){box.hidden=true;retu
   <p class="sub" style="margin-top:10px">Categories (tap to change):</p><div class="chips" style="padding:0">${CATS.map(c=>`<button class="chip" type="button" aria-pressed="${(cur.cats||[]).includes(c)}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="pa"><button class="btn y" type="button" id="ppass" ${seen&&CHECKS.every((_,i)=>r.ticks[i])?'':'disabled'}>Passes all, unlock download</button><button class="btn ghost" type="button" id="prej">Reject this clip</button></div>`}
 function reviewAct(t){if(!GATE||!cur)return false;const r=rv(cur.id);
-  if(t.dataset.cat){let cs=[...(cur.cats||[])];const c=t.dataset.cat;cs=cs.includes(c)?cs.filter(x=>x!==c):[...cs,c];if(!cs.length)cs=['Others'];r.cats=cs;cur.cats=cs;$('#ptags').innerHTML=cs.map(x=>`<span>${esc(x)}</span>`).join('');renderReview();rerender();return true}
+  if(t.dataset.cat){let cs=[...(cur.cats||[])];const c=t.dataset.cat;cs=cs.includes(c)?cs.filter(x=>x!==c):[c,...cs];if(!cs.length)cs=['Others'];r.cats=cs;cur.cats=cs;$('#ptags').innerHTML=cs.map(x=>`<span>${esc(x)}</span>`).join('');renderReview();rerender();return true}
   if(t.id==='ppass'){r.state='passed';toast('Passed. Download is unlocked for this clip.');renderReview();rerender();return true}
   if(t.id==='prej'){r.state='rejected';const q=docOf(cur.key),h={start:cur.start,end:cur.end,title:cur.title,reason:'Rejected in the brand check.'};
     if(q){const held=[...(q.held||[]),h];if(jobs[cur.key])jobs[cur.key].doc.held=held;if(db&&uid)db.collection('requests').doc(cur.key).update({held}).catch(()=>{})}
@@ -362,12 +364,12 @@ function reviewAct(t){if(!GATE||!cur)return false;const r=rv(cur.id);
 document.addEventListener('change',e=>{const b=e.target;if(!GATE||!cur||!b.dataset||b.dataset.ck===undefined)return;const r=rv(cur.id);r.ticks[+b.dataset.ck]=b.checked;const p=$('#ppass');if(p)p.disabled=!(r.max>=needSec(cur)&&CHECKS.every((_,i)=>r.ticks[i]))});
 $('#vid').addEventListener('timeupdate',()=>{if(!GATE||!cur)return;const r=rv(cur.id),v=$('#vid'),t=v.currentTime,was=r.max>=needSec(cur);if(t>r.max&&t-r.max<1.5)r.max=t;if(!was&&r.max>=needSec(cur))renderReview()});
 function clipsOf(q){const j=jobs[q.key];const list=(j&&j.clips&&j.clips.length?j.clips:q.clips)||[];
-  return list.map(c=>{const o={...c,key:q.key,rec:q};o.src=c.local||(c.asset?'/_blob/'+c.asset:'');o.thumbSrc=c.thumbLocal||(c.thumb?'/_blob/'+c.thumb:'');o.at=safeUrl(q.link)?q.link.split('?')[0]+'?t='+fmt(parseT(c.start)).replace(/^(\d+):(\d+)$/,'$1m$2s'):'';if(GATE&&rv(o.id).cats)o.cats=rv(o.id).cats;byId[o.id]=o;return o}).filter(o=>o.src&&!(GATE&&rv(o.id).state==='rejected'))}
+  return list.map(c=>{const o={...c,key:q.key,rec:q};o.src=c.local||(c.asset?'/_blob/'+c.asset:'');o.thumbSrc=c.thumbLocal||(c.thumb?'/_blob/'+c.thumb:'');o.shortSrc=c.shortLocal||(c.shortAsset?'/_blob/'+c.shortAsset:'');o.at=safeUrl(q.link)?q.link.split('?')[0]+'?t='+fmt(parseT(c.start)).replace(/^(\d+):(\d+)$/,'$1m$2s'):'';if(GATE&&rv(o.id).cats)o.cats=rv(o.id).cats;byId[o.id]=o;return o}).filter(o=>o.src&&!(GATE&&rv(o.id).state==='rejected'))}
 function card(c){return `<div class="c">
   <button class="th" data-id="${esc(c.id)}" aria-label="Play ${esc(c.title)}">${c.thumbSrc?`<img src="${esc(c.thumbSrc)}" alt="" loading="lazy">`:''}<span>${esc(c.len)}s</span></button>
   ${c.at?`<a class="tm" href="${esc(c.at)}" target="_blank" rel="noopener" title="Play from this moment in the full recording">${esc(c.start)}–${esc(c.end)}</a>`:`<span class="tm">${esc(c.start)}–${esc(c.end)}</span>`}
-  <div class="tt">${esc(c.title)}</div><div class="dots" aria-label="Strength ${esc(c.strength)} of 5">${dots(+c.strength||0)}</div>
-  ${passed(c.id)?`<button class="btn y" data-dl="${esc(c.id)}">Download</button>`:`<button class="btn" data-id="${esc(c.id)}">Review to unlock</button>`}${GATE?`<div class="rvb ${passed(c.id)?'ok':''}">${passed(c.id)?'Reviewed':'Needs review'}</div>`:''}${(c.flags||[]).length?`<div class="flg">Listen for: ${esc(c.flags.join('; '))}</div>`:''}<div class="fb" data-fb="${esc(c.id)}">${esc(fbLine(c.id))}</div></div>`}
+  <div class="tt">${esc(c.title)}</div>${(c.cats||[]).length>1?`<div class="also">Also: ${esc(c.cats.slice(1).join(', '))}</div>`:''}<div class="dots" aria-label="Strength ${esc(c.strength)} of 5">${dots(+c.strength||0)}</div>
+  ${passed(c.id)?`<button class="btn y" data-dl="${esc(c.id)}">Download</button>${c.shortSrc?`<button class="btn ghost sh" data-dl="${esc(c.id)}" data-short="1">${esc(c.shortLen||14)} s version</button>`:''}`:`<button class="btn" data-id="${esc(c.id)}">Review to unlock</button>`}${GATE?`<div class="rvb ${passed(c.id)?'ok':''}">${passed(c.id)?'Reviewed':'Needs review'}</div>`:''}${(c.flags||[]).length?`<div class="flg">Listen for: ${esc(c.flags.join('; '))}</div>`:''}<div class="fb" data-fb="${esc(c.id)}">${esc(fbLine(c.id))}</div></div>`}
 function stopBtn(key){const j=jobs[key];if(!j||j.stage>=6||j.failed)return'';const sure=j.confirmUntil>Date.now();
   return `<p style="margin-top:12px"><button class="btn ghost" data-stop="${esc(key)}">${sure?'Tap again to cancel':'Cancel'}</button> <span class="sub">${sure?'This stops the work and removes this recording.':'Changed your mind? You can stop this any time.'}</span></p>`}
 function progress(q,st){
@@ -400,7 +402,8 @@ function renderRes(){
   if(st==='Failed'){box.innerHTML=`<div class="note"><strong>Couldn't process this recording.</strong> ${esc(q.reason||'Try again, or send the link instead.')}<p><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div>`;return}
   if(st==='Stopped'&&!cs.length){box.innerHTML=`<div class="note"><strong>Stopped:</strong> the tab was closed before the clips were ready. Add the same video again to start over.<p><button class="btn ghost" data-cancel="${esc(q.key)}">Remove</button></p></div>`;return}
   if(!cs.length){box.innerHTML=progress(q,st);return}
-  const cats=(sel.size?[...sel]:CATS).map(cat=>{const l=cs.filter(c=>(c.cats||[]).includes(cat)).sort((a,b)=>b.strength-a.strength);
+  const prim=c=>(c.cats&&c.cats[0])||'Others',shownCs=sel.size?cs.filter(c=>[...sel].some(x=>(c.cats||[]).includes(x))):cs;
+  const cats=CATS.map(cat=>{const l=shownCs.filter(c=>prim(c)===cat).sort((a,b)=>b.strength-a.strength);
     return l.length?`<div class="cat"><div class="cn">${esc(cat)}<small>${l.length} clip${l.length>1?'s':''}</small></div><div class="row">${l.map(card).join('')}</div></div>`:''}).join('');
   const chips=CATS.filter(c=>cs.some(x=>(x.cats||[]).includes(c))).map(c=>`<button class="chip" aria-pressed="${sel.has(c)}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
   const held=q.held&&q.held.length?`<details class="held"><summary>${q.held.length} moment${q.held.length>1?'s':''} held back</summary>${q.held.map(h=>`<p>${esc(h.start)}–${esc(h.end)} ${esc(h.title)}: ${esc(h.reason)}</p>`).join('')}</details>`:'';
@@ -421,8 +424,8 @@ function open(id){const c=byId[id];if(!c)return;cur=c;const v=$('#vid');v.src=c.
   $('#pfb').style.display=db&&uid?'flex':'none';$('#pfbs').textContent=fbLine(c.id);renderReview();$('#ov').classList.add('on');$('#px').focus()}
 function close(){$('#ov').classList.remove('on');const v=$('#vid');v.pause();v.removeAttribute('src');v.load()}
 async function download(id,btn){const c=byId[id];if(!c)return;if(!passed(id)){toast('Do the brand check first: watch the clip, then tick each line.');if(!cur||cur.id!==id)open(id);return}if(!dlr){toast('Could not start the download in this browser.');return}
-  const old=btn.textContent;try{btn.textContent='Preparing…';btn.disabled=true;const res=await fetch(c.src);if(!res.ok)throw 0;
-    const name=`${(c.rec.title||'clip').replace(/[^A-Za-z0-9]+/g,'-')}_${c.start.replace(':','m')}s_${(c.title||'').replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)}.mp4`;
+  const old=btn.textContent,short=!!(btn.dataset&&btn.dataset.short&&c.shortSrc);try{btn.textContent='Preparing…';btn.disabled=true;const res=await fetch(short?c.shortSrc:c.src);if(!res.ok)throw 0;
+    const name=`${(c.rec.title||'clip').replace(/[^A-Za-z0-9]+/g,'-')}_${c.start.replace(':','m')}s_${(c.title||'').replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)}${short?'_short':''}.mp4`;
     await dlr.save({filename:name,data:await res.blob()});toast('Saved '+name)}
   catch(e){toast(e&&e.code==='declined'?'Download cancelled':e&&e.code==='rate_limited'?'One download at a time, try again in a moment':'Could not download this clip')}
   finally{btn.textContent=old;btn.disabled=false}}
@@ -448,6 +451,12 @@ async function chatStrip(ts){const W=Math.min(720,Math.max(480,wv.videoWidth||54
   return toBlob(o,.8)}
 async function pcm(file,a,L){const f=await ff(),p=await mount(file);await f.exec(['-ss',String(a.toFixed(2)),'-t',String(L.toFixed(2)),'-i',p,'-vn','-ac','1','-ar','16000','-f','s16le','/w.raw']);
   const raw=await f.readFile('/w.raw');await f.deleteFile('/w.raw');const s=new Int16Array(raw.buffer,raw.byteOffset,raw.byteLength>>1),o=new Float32Array(s.length);for(let i=0;i<s.length;i++)o[i]=s[i]/32768;return o}
+/* guest tiles sit top-right: two straight vertical borders the right distance apart, with a straight top edge between them */
+function tiles(c){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,y0=Math.floor(H*.18),y1=Math.floor(H*.26),g=(x,y)=>{const i=(y*W+x)*4;return .299*d[i]+.587*d[i+1]+.114*d[i+2]};
+  const best=(a,b)=>{let m=0,at=0;for(let x=Math.floor(W*a);x<Math.floor(W*b);x++){let n=0;for(let y=y0;y<y1;y++)if(Math.abs(g(x+2,y)-g(x,y))>8)n++;if(n/(y1-y0)>m){m=n/(y1-y0);at=x}}return[m,at]};
+  const l=best(.73,.81),r=best(.94,.985),wd=(r[1]-l[1])/W;if(l[0]<.6||r[0]<.6||wd<.17||wd>.23)return false;
+  let top=0;for(let y=Math.floor(H*.145);y<=Math.floor(H*.18);y++){let n=0,k=0;for(let x=l[1]+4;x<r[1]-2;x++){k++;if(Math.abs(g(x,y+2)-g(x,y))>8)n++}top=Math.max(top,k?n/k:0)}return top>=.8}
+async function onStage(a,b){let hit=0;for(let k=0;k<4;k++)if(tiles(await frameCanvas(a+(b-a)*(k+.5)/4,180)))hit++;return hit>=2}
 async function frameCanvas(t,w){await seek(t);const h=Math.round(w*wv.videoHeight/wv.videoWidth);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(wv,0,0,w,h);return c}
 function labelOn(ctx,x,y,text,size){ctx.font=`700 ${size}px Figtree,Arial`;const w=ctx.measureText(text).width+8;ctx.fillStyle='#000';ctx.fillRect(x,y,w,size+6);ctx.fillStyle='#ffde00';ctx.fillText(text,x+4,y+size+1)}
 const toBlob=(c,q=.72)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
@@ -485,7 +494,7 @@ async function listen(file,dur,onProg){const f=await ff(),p=await mount(file),cl
       await sleep(0)}
     onProg&&onProg(Math.min(dur,a+CH))}
   sec.heard=!!cls;return sec}
-const isSong=x=>x.sing>.2||x.music>.45,isTalk=x=>x.speech>.5&&!isSong(x),isLaugh=x=>x.laugh>.08,isClap=x=>x.clap>.12;
+const isSong=x=>x.sing>.12||x.music>.3,isTalk=x=>x.speech>.5&&!isSong(x),isLaugh=x=>x.laugh>.08,isClap=x=>x.clap>.12;
 function soundTable(sec,step,from=0,to=Infinity){const rows=[];for(let t=Math.max(0,Math.floor(from/step)*step);t<Math.min(sec.length,to);t+=step){const w=sec.slice(t,t+step).filter(Boolean);if(!w.length)break;
     const db=w.reduce((a,b)=>a+b.db,0)/w.length,pc=f=>Math.round(100*w.filter(f).length/w.length);
     let r=`${fmt(t)} ${db.toFixed(0)} dB`;if(sec.heard){const so=pc(isSong),ta=pc(isTalk),la=w.filter(isLaugh).length,cl=w.filter(isClap).length;r+=`, ${so>=ta?`singing/music ${so}%, talking ${ta}%`:`talking ${ta}%, singing/music ${so}%`}${la?`, LAUGHTER ${la}s`:''}${cl?`, clapping/cheering ${cl}s`:''}${db<-45?', near silent':''}`}
@@ -501,7 +510,7 @@ function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)retu
   const end=Math.min(sec.length,Math.floor(dur)),L=Math.min(36,end),first=end>120?20:0,cand=[];let s=0;
   for(let t=first;t<first+L;t++)s+=sc(t);
   for(let a=first;a+L<=end;a++){if(a>first)s+=sc(a+L-1)-sc(a-1);if(s>0)cand.push({a,s})}
-  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=75))picks.push(c)}
+  cand.sort((x,y)=>y.s-x.s);const picks=[];for(const c of cand){if(picks.length>=8)break;if(picks.every(p=>Math.abs(p.a-c.a)>=L+6))picks.push(c)}
   const out=picks.map(p=>{let a=p.a;const win=()=>sec.slice(a,a+L).filter(Boolean);let w=win();
     const songy=w.filter(isSong).length/w.length>=.4,la0=w.findIndex(isLaugh),so0=w.findIndex((x,k)=>isSong(x)&&w[k+1]&&isSong(w[k+1])&&w[k+2]&&isSong(w[k+2]));
     /* hook first: start on the sung line, or so the laugh lands about 6 s in; never open on silence */
@@ -517,7 +526,7 @@ function soundPicks(sec,dur){const all=sec.filter(Boolean);if(all.length<30)retu
     else if(firm){name='advice or opinion talk (one loud, steady voice)';cats=['Others'];title='Lively talk';strength=3;tip='Friendly advice about friendship, trust, family or a breakup goes under Relationship. Never use dating or gender talk.'}
     else{name='chit-chat';cats=['Others'];title='Chit-chat';strength=2;tip='Use only if there is a clear story or topic.'}
     if(cl)strength=Math.min(5,strength+1);if(flat)strength=Math.max(1,strength-1);
-    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',
+    return{s:a,e:a+L,cats,title,strength,hook:'',angle:'',stage:'',bySound:true,st:{song:pc(isSong),talk:pc(isTalk),laughS:la,clapS:cl,firm,flat},
       what:`Sound: ${name}${cl?', with clapping or cheering':''}. ${Math.round(100*pc(isSong))}% singing, ${Math.round(100*pc(isTalk))}% talking${la?`, laughter in ${la} s`:''}.`,
       notes:`${flat?'Host low energy. ':''}${tip} Picked by sound only, without Claude: watch it and check the brand rules before using.`}});
   return out.sort((x,y)=>y.strength-x.strength)}
@@ -590,7 +599,11 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
       const wr=await window.frndX.words({clips,held,dur,audio:(a,L)=>pcm(file,a,L),note:m=>{j.note=m;rerender()},chk,sample,rules:rules+feedbackText(),cats:CATS});chk();clips=wr.clips;held=wr.held;
       j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments,held});
       if(!clips.length)throw new Error('Every moment was held back by the brand check on the words. Nothing to cut from this recording.')}
+    if(window.frndX&&window.frndX.categorize&&clips.some(c=>c.bySound)){j.note='Fitting each clip into the FRND formats…';rerender();
+      for(const c of clips){if(!c.bySound)continue;chk();c.onStage=await onStage(c.s,c.e);window.frndX.categorize(c)}
+      clips.sort((a,b)=>b.strength-a.strength);j.moments=clips.map(c=>({start:fmt(c.s),end:fmt(c.e),cats:c.cats.length?c.cats:['Others'],title:c.title}));save({moments:j.moments})}
     stage(4,'Checking for pop-ups and cutting the clips…',Math.round(30+clips.length*14));
+    {const kept=[];for(const c of clips){if(kept.every(k=>Math.min(k.e,c.e)-Math.max(k.s,c.s)<.4*Math.min(k.e-k.s,c.e-c.s)))kept.push(c)}clips=kept}
     const f=await ff(),p=await mount(file);let n=0;const shortOf=new Set(clips.filter(c=>c.e-c.s>=25&&(+c.strength||0)>=4).slice(0,2));
     for(const c of clips){chk();n++;j.note=`Cutting clip ${n} of ${clips.length}…`;rerender();
       let L=Math.min(40,Math.max(c.e-c.s,6));if(c.e-c.s>40)c.e=c.s+40;
@@ -603,7 +616,7 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
       if(shortOf.has(c)&&L>=25){const SL=14;let clean=true;if(badS)for(let t=Math.floor(c.s);t<c.s+SL;t++)if(badS.has(t))clean=false;
         if(clean){const o2=`/c${n}s.mp4`;await f.exec(['-ss',String(c.s.toFixed(2)),'-i',p,'-t',String(SL),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',o2]);
           const d2=await f.readFile(o2);await f.deleteFile(o2);const b2=new Blob([d2],{type:'video/mp4'});
-          j.clips.push({...j.clips[j.clips.length-1],id:key.split('__')[0]+'-'+n+'s',end:fmt(c.s+SL),len:SL,title:String(c.title||'Clip')+' (short)',notes:'Short 14 s hook version of the clip before it.',local:URL.createObjectURL(b2),_blob:b2,_L:SL})}}
+          Object.assign(j.clips[j.clips.length-1],{shortLocal:URL.createObjectURL(b2),_short:b2,shortLen:SL})}}
       rerender()}
     toast('Clips are ready. Saving them for the team…');
     stage(5,'Finishing…',5);
@@ -612,9 +625,9 @@ For each candidate either make ONE clip (30-40 s inside its window; 6-8 s if it 
         if(b.size>19.5*1048576){j.note=`Clip ${k} is large, making a smaller team copy…`;rerender();const o='/s.mp4';
           await f.exec(['-ss',String(c._s.toFixed(2)),'-i',p,'-t',String(c._L.toFixed(2)),'-vf','scale=540:-2','-c:v','libx264','-preset','ultrafast','-b:v','1600k','-maxrate','2000k','-bufsize','3200k','-c:a','aac','-b:a','96k','-movflags','+faststart',o]);
           const d=await f.readFile(o);await f.deleteFile(o);b=new Blob([d],{type:'video/mp4'})}
-        const up=await assets.upload(b,{type:'video/mp4'}),ut=await assets.upload(c._thumb,{type:'image/jpeg'});c.asset=up.id;c.thumb=ut.id}catch(e){c.saveError=true}}}
+        const up=await assets.upload(b,{type:'video/mp4'}),ut=await assets.upload(c._thumb,{type:'image/jpeg'});c.asset=up.id;c.thumb=ut.id;if(c._short){try{c.shortAsset=(await assets.upload(c._short,{type:'video/mp4'})).id}catch(e){}}}catch(e){c.saveError=true}}}
     chk();
-    const keep=j.clips.filter(c=>c.asset).map(({local,thumbLocal,_blob,_thumb,_s,_L,saveError,...r})=>r);
+    const keep=j.clips.filter(c=>c.asset).map(({local,thumbLocal,shortLocal,_blob,_thumb,_short,_s,_L,saveError,...r})=>r);
     save({clips:keep,status:'Done',stage:5,finishedAt:new Date().toISOString()});
     j.stage=6;j.note='';$('#msg').textContent='';rerender();
     if(keep.length<j.clips.length)toast(assets?'Some clips could not be saved for the team, download them now.':'Clips are only in this tab: download the ones you need.');
